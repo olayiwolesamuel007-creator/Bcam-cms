@@ -1,0 +1,478 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_DATABASE_URL")
+}
+
+model Campus {
+  id          String       @id @default(uuid())
+  name        String       @unique
+  timezone    String       @default("Africa/Lagos")
+  createdAt   DateTime     @default(now())
+  members     Member[]
+  programs    Program[]
+  users       User[]
+  departments Department[]
+  visitors    Visitor[]
+}
+
+model Department {
+  id        String   @id @default(uuid())
+  name      String
+  campusId  String
+  createdAt DateTime @default(now())
+
+  campus  Campus   @relation(fields: [campusId], references: [id], onDelete: Cascade)
+  members Member[]
+  users   User[]
+
+  @@unique([campusId, name])
+  @@index([campusId])
+}
+
+model Household {
+  id           String   @id @default(uuid())
+  name         String
+  address      String?
+  headMemberId String?  @unique
+  createdAt    DateTime @default(now())
+
+  headMember Member?  @relation("HouseholdHead", fields: [headMemberId], references: [id], onDelete: SetNull)
+  members    Member[] @relation("HouseholdMembers")
+}
+
+model Member {
+  id                  String       @id @default(uuid())
+  firstName           String
+  lastName            String
+  phone               String?      @unique
+  email               String?      @unique
+  dob                 DateTime?    @db.Date
+  gender              String?
+  householdId         String?
+  departmentId        String?
+  campusId            String?
+  joinDate            DateTime?    @db.Date
+  status              MemberStatus @default(active)
+  isWorker            Boolean      @default(false)
+  photoUrl            String?
+  source              String?
+  onboardingGraceUntil DateTime?   @db.Date
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
+
+  household       Household?         @relation("HouseholdMembers", fields: [householdId], references: [id], onDelete: SetNull)
+  headedHousehold Household?         @relation("HouseholdHead")
+  department      Department?        @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  campus          Campus?            @relation(fields: [campusId], references: [id], onDelete: SetNull)
+  attendance      Attendance[]
+  assignments     WorkerAssignment[]
+  disciplines     WorkerDiscipline[]
+  followUps       FollowUp[]
+  celebrations    Celebration[]
+  engagement      EngagementScore?
+  devices         Device[]
+  visitorRecord   Visitor?           @relation("ConvertedMember")
+  invitedVisitors Visitor[]          @relation("InvitedBy")
+  user            User?
+
+  @@index([campusId, status])
+  @@index([departmentId])
+  @@index([phone])
+  @@index([email])
+  @@index([lastName, firstName])
+}
+
+enum MemberStatus {
+  active
+  inactive
+  visitor
+  transferred
+  deceased
+}
+
+model ProgramType {
+  id                    String    @id @default(uuid())
+  name                  String    @unique
+  countsForAbsence      Boolean   @default(false)
+  absenceThreshold      Int       @default(2)
+  workerGraceMinutes    Int       @default(10)
+  workerQrCutoffMinutes Int       @default(20)
+  isSpecial             Boolean   @default(false)
+  createdAt             DateTime  @default(now())
+  programs              Program[]
+}
+
+model Program {
+  id           String        @id @default(uuid())
+  programTypeId String
+  campusId     String?
+  name         String
+  date         DateTime      @db.Date
+  startTime    DateTime
+  endTime      DateTime?
+  qrActive     Boolean       @default(true)
+  qrRotates    Boolean       @default(false)
+  status       ProgramStatus @default(scheduled)
+  createdAt    DateTime      @default(now())
+
+  programType      ProgramType       @relation(fields: [programTypeId], references: [id])
+  campus           Campus?           @relation(fields: [campusId], references: [id], onDelete: SetNull)
+  attendance       Attendance[]
+  assignments      WorkerAssignment[]
+  disciplines      WorkerDiscipline[]
+  followUps        FollowUp[]
+  visits           VisitorVisit[]
+  firstTimeVisitors Visitor[]         @relation("FirstVisitProgram")
+
+  @@index([programTypeId, date])
+  @@index([campusId, date])
+  @@index([date, status])
+}
+
+enum ProgramStatus {
+  scheduled
+  cancelled
+  completed
+}
+
+model Attendance {
+  id           String           @id @default(uuid())
+  memberId     String
+  programId    String
+  checkInTime  DateTime?
+  method       AttendanceMethod
+  status       AttendanceStatus
+  isExcused    Boolean          @default(false)
+  excuseReason String?
+  markedBy     String?
+  notes        String?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+
+  member  Member  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  program Program @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, programId])
+  @@index([programId, status])
+  @@index([memberId, createdAt])
+}
+
+enum AttendanceMethod {
+  qr_self
+  qr_kiosk
+  manual
+  csv_import
+  auto_absent
+}
+
+enum AttendanceStatus {
+  present
+  early
+  on_time
+  late
+  absent
+}
+
+// Exactly one of memberId / visitorId is expected. A database CHECK constraint
+// in the initial migration enforces this and the matching rule on FollowUp.
+model Device {
+  id         String    @id @default(uuid())
+  tokenHash  String    @unique
+  memberId   String?
+  visitorId  String?
+  email      String?
+  boundAt    DateTime  @default(now())
+  lastSeenAt DateTime?
+  revokedAt  DateTime?
+
+  member  Member?  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  visitor Visitor? @relation(fields: [visitorId], references: [id], onDelete: Cascade)
+
+  @@index([memberId])
+  @@index([visitorId])
+  @@index([email])
+}
+
+model Visitor {
+  id                   String        @id @default(uuid())
+  firstName            String
+  lastName             String?
+  phone                String?
+  email                String?
+  address              String?
+  campusId             String?
+  invitedById          String?
+  firstVisitProgramId  String?
+  visitCount           Int           @default(1)
+  convertedToMemberId  String?       @unique
+  status               VisitorStatus @default(new)
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  campus             Campus?        @relation(fields: [campusId], references: [id], onDelete: SetNull)
+  invitedBy          Member?        @relation("InvitedBy", fields: [invitedById], references: [id], onDelete: SetNull)
+  firstVisitProgram  Program?       @relation("FirstVisitProgram", fields: [firstVisitProgramId], references: [id], onDelete: SetNull)
+  convertedToMember  Member?        @relation("ConvertedMember", fields: [convertedToMemberId], references: [id], onDelete: SetNull)
+  visits             VisitorVisit[]
+  devices            Device[]
+  followUps          FollowUp[]
+
+  @@index([email])
+  @@index([phone])
+  @@index([status])
+  @@index([campusId])
+}
+
+enum VisitorStatus {
+  new
+  following_up
+  returning
+  converted
+  inactive
+}
+
+model VisitorVisit {
+  id         String   @id @default(uuid())
+  visitorId  String
+  programId  String
+  visitDate  DateTime @db.Date
+  createdAt  DateTime @default(now())
+
+  visitor Visitor @relation(fields: [visitorId], references: [id], onDelete: Cascade)
+  program Program @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@unique([visitorId, programId])
+  @@index([visitorId, visitDate])
+}
+
+model WorkerAssignment {
+  id              String    @id @default(uuid())
+  memberId        String
+  programId       String
+  role            String
+  expectedArrival DateTime?
+  createdAt       DateTime  @default(now())
+
+  member  Member  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  program Program @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, programId, role])
+}
+
+model WorkerDiscipline {
+  id          String           @id @default(uuid())
+  memberId    String
+  programId   String
+  violation   ViolationType
+  reason      String
+  action      DisciplineAction
+  amount      Decimal          @default(0) @db.Decimal(12, 2)
+  status      DisciplineStatus @default(pending)
+  recordedBy  String?
+  dedupeKey   String?          @unique
+  createdAt   DateTime         @default(now())
+
+  member  Member  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  program Program @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@index([memberId, status])
+  @@index([programId])
+}
+
+enum ViolationType {
+  late
+  absent
+}
+
+enum DisciplineAction {
+  fine
+  warning
+  suspension
+  none
+}
+
+enum DisciplineStatus {
+  pending
+  paid
+  waived
+  appealed
+}
+
+// Exactly one of memberId / visitorId is expected (CHECK constraint in migration).
+model FollowUp {
+  id              String         @id @default(uuid())
+  memberId        String?
+  visitorId       String?
+  reason          FollowUpReason
+  sourceProgramId String?
+  assignedTo      String?
+  status          FollowUpStatus @default(pending)
+  notes           String?
+  dedupeKey       String?        @unique
+  createdAt       DateTime       @default(now())
+  resolvedAt      DateTime?
+
+  member        Member?  @relation(fields: [memberId], references: [id], onDelete: Cascade)
+  visitor       Visitor? @relation(fields: [visitorId], references: [id], onDelete: Cascade)
+  sourceProgram Program? @relation(fields: [sourceProgramId], references: [id], onDelete: SetNull)
+
+  @@index([status, reason])
+  @@index([memberId, reason])
+  @@index([visitorId, reason])
+}
+
+enum FollowUpReason {
+  absence
+  visitor_welcome
+  newcomer_no_return
+  worker_discipline
+  manual
+}
+
+enum FollowUpStatus {
+  pending
+  contacted
+  resolved
+  escalated
+  closed
+}
+
+model Celebration {
+  id            String          @id @default(uuid())
+  memberId      String
+  type          CelebrationType
+  date          DateTime        @db.Date
+  autoGenerated Boolean         @default(true)
+  notified      Boolean         @default(false)
+  createdAt     DateTime        @default(now())
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+
+  @@unique([memberId, type, date])
+  @@index([date, type])
+}
+
+enum CelebrationType {
+  birthday
+  wedding_anniversary
+  dedication
+  baptism
+  work_anniversary
+}
+
+model EngagementScore {
+  memberId       String   @id
+  score          Decimal  @db.Decimal(5, 2)
+  recencyDays    Int?
+  attendanceRate Decimal? @db.Decimal(5, 2)
+  streak         Int?
+  computedAt     DateTime @default(now())
+
+  member Member @relation(fields: [memberId], references: [id], onDelete: Cascade)
+}
+
+model User {
+  id           String   @id @default(uuid())
+  memberId     String?  @unique
+  name         String?
+  email        String   @unique
+  passwordHash String
+  role         UserRole
+  campusId     String?
+  departmentId String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  member     Member?     @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  campus     Campus?     @relation(fields: [campusId], references: [id], onDelete: SetNull)
+  department Department? @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+
+  @@index([role, active])
+  @@index([campusId])
+}
+
+enum UserRole {
+  admin
+  pastor
+  dept_head
+  usher
+  followup_team
+  worker_coordinator
+  member
+}
+
+model Notification {
+  id             String             @id @default(uuid())
+  userId         String?
+  channel        NotificationChannel
+  title          String?
+  body           String
+  status         NotificationStatus @default(queued)
+  idempotencyKey String?            @unique
+  attempts       Int                @default(0)
+  lastError      String?
+  sentAt         DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@index([status, channel])
+  @@index([userId, status])
+}
+
+enum NotificationChannel {
+  whatsapp
+  in_app
+  email
+}
+
+enum NotificationStatus {
+  queued
+  sent
+  failed
+  read
+}
+
+model AuditLog {
+  id        BigInt   @id @default(autoincrement())
+  userId    String?
+  action    String
+  entity    String
+  entityId  String?
+  meta      Json?
+  createdAt DateTime @default(now())
+
+  @@index([entity, entityId])
+  @@index([userId, createdAt])
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}
+
+model JobRun {
+  id         String    @id @default(uuid())
+  jobName    String
+  status     JobStatus @default(running)
+  summary    Json?
+  error      String?
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+
+  @@index([jobName, startedAt])
+  @@index([status])
+}
+
+enum JobStatus {
+  running
+  succeeded
+  failed
+}

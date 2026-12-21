@@ -1,0 +1,11 @@
+{
+  "crons": [
+    { "path": "/api/cron/absence-detection", "schedule": "0 23 * * 0" },
+    { "path": "/api/cron/worker-punctuality", "schedule": "30 23 * * 0" },
+    { "path": "/api/cron/newcomer-no-return", "schedule": "0 2 * * *" },
+    { "path": "/api/cron/visitor-conversion", "schedule": "15 2 * * *" },
+    { "path": "/api/cron/engagement-score", "schedule": "30 2 * * *" },
+    { "path": "/api/cron/celebrations", "schedule": "0 6 * * *" },
+    { "path": "/api/cron/monthly-report", "schedule": "0 6 1 * *" }
+  ]
+}

@@ -1,0 +1,380 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import {
+  CalendarPlus,
+  Mail,
+  Phone,
+  Plus,
+  Search,
+  UserCheck,
+  UserPlus,
+} from "lucide-react";
+import { Alert, Badge, Button, Card, EmptyState, Modal, PageHeader } from "@/components/ui";
+import { formatDateTime } from "@/lib/time";
+import type { VisitorRow } from "@/types/api";
+
+interface Option {
+  id: string;
+  name: string;
+}
+interface ProgramOption extends Option {
+  startTime: string;
+}
+
+interface Props {
+  campuses: Option[];
+  programs: ProgramOption[];
+  canWrite: boolean;
+  canConvert: boolean;
+  defaultCampusId: string | null;
+}
+
+const STATUS_TONES: Record<VisitorRow["status"], "sky" | "amber" | "green" | "indigo" | "slate"> = {
+  new: "sky",
+  following_up: "amber",
+  returning: "green",
+  converted: "indigo",
+  inactive: "slate",
+};
+
+const EMPTY_FORM = {
+  firstName: "",
+  lastName: "",
+  phone: "",
+  email: "",
+  address: "",
+  campusId: "",
+  firstVisitProgramId: "",
+};
+
+export function VisitorsClient({ campuses, programs, canWrite, canConvert, defaultCampusId }: Props) {
+  const [items, setItems] = useState<VisitorRow[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [form, setForm] = useState({ ...EMPTY_FORM, campusId: defaultCampusId ?? "" });
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const [visitFor, setVisitFor] = useState<VisitorRow | null>(null);
+  const [visitProgramId, setVisitProgramId] = useState("");
+  const [visitSaving, setVisitSaving] = useState(false);
+  const [visitError, setVisitError] = useState<string | null>(null);
+
+  const [convertingId, setConvertingId] = useState<string | null>(null);
+  const pageSize = 25;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
+  const load = useCallback(
+    async (targetPage: number) => {
+      setLoading(true);
+      setError(null);
+      try {
+        const params = new URLSearchParams({ page: String(targetPage) });
+        if (query.trim()) params.set("query", query.trim());
+        if (statusFilter) params.set("status", statusFilter);
+        const response = await fetch(`/api/visitors?${params.toString()}`);
+        const data = (await response.json()) as { items?: VisitorRow[]; total?: number; error?: string };
+        if (!response.ok) throw new Error(data.error ?? "Could not load visitors");
+        setItems(data.items ?? []);
+        setTotal(data.total ?? 0);
+        setPage(targetPage);
+      } catch (loadError) {
+        setError(loadError instanceof Error ? loadError.message : "Could not load visitors");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [query, statusFilter],
+  );
+
+  useEffect(() => {
+    const timer = setTimeout(() => void load(1), query ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [load, query]);
+
+  function openCreate() {
+    setForm({ ...EMPTY_FORM, campusId: defaultCampusId ?? "", firstVisitProgramId: programs[0]?.id ?? "" });
+    setFormError(null);
+    setFormOpen(true);
+  }
+
+  async function registerVisitor(event: React.FormEvent) {
+    event.preventDefault();
+    setSaving(true);
+    setFormError(null);
+    try {
+      const response = await fetch("/api/visitors", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          firstName: form.firstName,
+          lastName: form.lastName || null,
+          phone: form.phone || null,
+          email: form.email || null,
+          address: form.address || null,
+          campusId: form.campusId || null,
+          firstVisitProgramId: form.firstVisitProgramId || null,
+        }),
+      });
+      const data = (await response.json()) as { error?: string };
+      if (!response.ok) throw new Error(data.error ?? "Could not register visitor");
+      setFormOpen(false);
+      setNotice("Visitor registered and added to the welcome follow-up queue.");
+      await load(1);
+    } catch (createError) {
+      setFormError(createError instanceof Error ? createError.message : "Could not register visitor");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  function openVisit(visitor: VisitorRow) {
+    setVisitFor(visitor);
+    setVisitProgramId(programs[0]?.id ?? "");
+    setVisitError(null);
+  }
+
+  async function logVisit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!visitFor) return;
+    setVisitSaving(true);
+    setVisitError(null);
+    try {
+      const response = await fetch(`/api/visitors/${visitFor.id}/visit`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ programId: visitProgramId }),
+      });
+      const data = (await response.json()) as { error?: string; alreadyLogged?: boolean; visitCount?: number };
+      if (!response.ok) throw new Error(data.error ?? "Could not log visit");
+      setVisitFor(null);
+      setNotice(
+        data.alreadyLogged
+          ? "That visit was already logged for this program."
+          : `Return visit logged. Total visits: ${data.visitCount ?? ""}.`,
+      );
+      await load(page);
+    } catch (visitLogError) {
+      setVisitError(visitLogError instanceof Error ? visitLogError.message : "Could not log visit");
+    } finally {
+      setVisitSaving(false);
+    }
+  }
+
+  async function convert(visitor: VisitorRow) {
+    const name = `${visitor.firstName} ${visitor.lastName ?? ""}`.trim();
+    if (!window.confirm(`Convert ${name} into a member? Their paired device (if any) will carry over.`)) return;
+    setConvertingId(visitor.id);
+    setError(null);
+    try {
+      const response = await fetch(`/api/visitors/${visitor.id}/convert`, { method: "POST" });
+      const data = (await response.json()) as { error?: string; memberId?: string };
+      if (!response.ok) throw new Error(data.error ?? "Could not convert visitor");
+      setNotice(`${name} is now a member.`);
+      await load(page);
+    } catch (convertError) {
+      setError(convertError instanceof Error ? convertError.message : "Could not convert visitor");
+    } finally {
+      setConvertingId(null);
+    }
+  }
+
+  return (
+    <>
+      <PageHeader
+        title="Visitors & newcomers"
+        description="Track first-timers, return visits and conversion into membership."
+        actions={
+          canWrite ? (
+            <Button onClick={openCreate}>
+              <Plus className="h-4 w-4" /> Register visitor
+            </Button>
+          ) : undefined
+        }
+      />
+
+      {notice ? <div className="mb-4"><Alert tone="success">{notice}</Alert></div> : null}
+      {error ? <div className="mb-4"><Alert tone="error">{error}</Alert></div> : null}
+
+      <Card>
+        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search visitor name, phone or email…" className="input pl-9" aria-label="Search visitors" />
+          </div>
+          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="input sm:w-48" aria-label="Filter visitor status">
+            <option value="">All statuses</option>
+            <option value="new">New</option>
+            <option value="following_up">Following up</option>
+            <option value="returning">Returning</option>
+            <option value="converted">Converted</option>
+            <option value="inactive">Inactive</option>
+          </select>
+        </div>
+
+        {loading && items.length === 0 ? (
+          <div className="px-4 py-12 text-center text-sm text-slate-500 sm:px-5">Loading visitors…</div>
+        ) : items.length === 0 ? (
+          <div className="p-4">
+            <EmptyState
+              title="No visitors found"
+              description={query || statusFilter ? "Try a different search or filter." : "Visitors appear here when they register at a check-in QR or are added by the follow-up team."}
+            />
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="table-mobile w-full text-left text-sm">
+              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Visitor</th>
+                  <th className="px-4 py-3 font-medium">Contact</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th className="px-4 py-3 font-medium">Visits</th>
+                  <th className="px-4 py-3 font-medium">First seen</th>
+                  {canWrite || canConvert ? <th className="px-4 py-3 text-right font-medium">Actions</th> : null}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {items.map((visitor) => {
+                  const isConverted = visitor.status === "converted";
+                  return (
+                    <tr key={visitor.id} className="hover:bg-slate-50/60">
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-slate-900">{visitor.firstName} {visitor.lastName ?? ""}</p>
+                        {visitor.campus ? <p className="text-xs text-slate-500">{visitor.campus.name}</p> : null}
+                        {visitor.convertedToMember ? (
+                          <p className="text-xs font-medium text-indigo-700">Member: {visitor.convertedToMember.firstName} {visitor.convertedToMember.lastName}</p>
+                        ) : null}
+                      </td>
+                      <td data-label="Contact" className="px-4 py-3">
+                        {visitor.phone ? <p className="inline-flex items-center gap-1 break-all text-slate-700"><Phone className="h-3 w-3 shrink-0 text-slate-400" /> {visitor.phone}</p> : null}
+                        {visitor.email ? <p className="inline-flex items-center gap-1 break-all text-xs text-slate-500"><Mail className="h-3 w-3 shrink-0 text-slate-400" /> {visitor.email}</p> : null}
+                        {!visitor.phone && !visitor.email ? <span className="text-slate-400">—</span> : null}
+                      </td>
+                      <td data-label="Status" className="px-4 py-3"><Badge tone={STATUS_TONES[visitor.status]}>{visitor.status.replace(/_/g, " ")}</Badge></td>
+                      <td data-label="Visits" className="px-4 py-3">
+                        <p className="font-medium text-slate-900">{visitor.visitCount}</p>
+                        <p className="text-xs text-slate-400">{visitor._count?.followUps ?? 0} follow-up{visitor._count?.followUps === 1 ? "" : "s"}</p>
+                      </td>
+                      <td data-label="First seen" className="whitespace-nowrap px-4 py-3 text-xs text-slate-500">
+                        {visitor.firstVisitProgram ? (
+                          <>
+                            <p className="font-medium text-slate-700">{visitor.firstVisitProgram.name}</p>
+                            <p>{formatDateTime(visitor.createdAt)}</p>
+                          </>
+                        ) : (
+                          <p>{formatDateTime(visitor.createdAt)}</p>
+                        )}
+                      </td>
+                      {canWrite || canConvert ? (
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap justify-end gap-1.5 max-md:justify-start">
+                            {canWrite && !isConverted && visitor.status !== "inactive" ? (
+                              <Button size="sm" variant="secondary" onClick={() => openVisit(visitor)}>
+                                <CalendarPlus className="h-3.5 w-3.5" /> Log visit
+                              </Button>
+                            ) : null}
+                            {canConvert && !isConverted ? (
+                              <Button size="sm" loading={convertingId === visitor.id} onClick={() => void convert(visitor)}>
+                                <UserCheck className="h-3.5 w-3.5" /> Convert
+                              </Button>
+                            ) : null}
+                          </div>
+                        </td>
+                      ) : null}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 text-xs text-slate-500 sm:text-sm">
+          <span>{total} visitor{total === 1 ? "" : "s"} · page {page} of {totalPages}</span>
+          <div className="flex gap-2">
+            <Button variant="secondary" size="sm" disabled={page <= 1 || loading} onClick={() => void load(page - 1)}>Previous</Button>
+            <Button variant="secondary" size="sm" disabled={page >= totalPages || loading} onClick={() => void load(page + 1)}>Next</Button>
+          </div>
+        </div>
+      </Card>
+
+      <Modal open={formOpen} onClose={() => setFormOpen(false)} title="Register a visitor" wide>
+        <form onSubmit={registerVisitor} className="space-y-4">
+          {formError ? <Alert tone="error">{formError}</Alert> : null}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="visitor-first" className="field-label">First name *</label>
+              <input id="visitor-first" required value={form.firstName} onChange={(event) => setForm({ ...form, firstName: event.target.value })} className="input" />
+            </div>
+            <div>
+              <label htmlFor="visitor-last" className="field-label">Last name</label>
+              <input id="visitor-last" value={form.lastName} onChange={(event) => setForm({ ...form, lastName: event.target.value })} className="input" />
+            </div>
+            <div>
+              <label htmlFor="visitor-phone" className="field-label">Phone</label>
+              <input id="visitor-phone" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} className="input" placeholder="+234…" />
+            </div>
+            <div>
+              <label htmlFor="visitor-email" className="field-label">Email</label>
+              <input id="visitor-email" type="email" value={form.email} onChange={(event) => setForm({ ...form, email: event.target.value })} className="input" />
+            </div>
+            <div className="sm:col-span-2">
+              <label htmlFor="visitor-address" className="field-label">Address</label>
+              <input id="visitor-address" value={form.address} onChange={(event) => setForm({ ...form, address: event.target.value })} className="input" />
+            </div>
+            <div>
+              <label htmlFor="visitor-campus" className="field-label">Campus</label>
+              <select id="visitor-campus" value={form.campusId} onChange={(event) => setForm({ ...form, campusId: event.target.value })} className="input">
+                <option value="">No campus</option>
+                {campuses.map((campus) => <option key={campus.id} value={campus.id}>{campus.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="visitor-program" className="field-label">First visit program</label>
+              <select id="visitor-program" value={form.firstVisitProgramId} onChange={(event) => setForm({ ...form, firstVisitProgramId: event.target.value })} className="input">
+                <option value="">Not linked to a program</option>
+                {programs.map((program) => <option key={program.id} value={program.id}>{program.name} · {formatDateTime(program.startTime)}</option>)}
+              </select>
+            </div>
+          </div>
+          <p className="text-xs leading-relaxed text-slate-500">Provide a phone number or email. A welcome follow-up is created automatically within 48 hours.</p>
+          <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+            <Button type="button" variant="secondary" onClick={() => setFormOpen(false)}>Cancel</Button>
+            <Button type="submit" loading={saving}><UserPlus className="h-4 w-4" /> Register visitor</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={Boolean(visitFor)} onClose={() => setVisitFor(null)} title="Log a return visit">
+        {visitFor ? (
+          <form onSubmit={logVisit} className="space-y-4">
+            {visitError ? <Alert tone="error">{visitError}</Alert> : null}
+            <p className="text-sm text-slate-600">
+              Record that <strong>{visitFor.firstName} {visitFor.lastName ?? ""}</strong> attended another program.
+            </p>
+            <div>
+              <label htmlFor="visit-program" className="field-label">Program *</label>
+              <select id="visit-program" required value={visitProgramId} onChange={(event) => setVisitProgramId(event.target.value)} className="input">
+                <option value="">Choose a program</option>
+                {programs.map((program) => <option key={program.id} value={program.id}>{program.name} · {formatDateTime(program.startTime)}</option>)}
+              </select>
+            </div>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button type="button" variant="secondary" onClick={() => setVisitFor(null)}>Cancel</Button>
+              <Button type="submit" loading={visitSaving} disabled={!visitProgramId}>Log visit</Button>
+            </div>
+          </form>
+        ) : null}
+      </Modal>
+    </>
+  );
+}

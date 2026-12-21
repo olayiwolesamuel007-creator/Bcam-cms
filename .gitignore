@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+build/
+dist/
+*.log
+.vercel/
+tsconfig.tsbuildinfo
+
+# Environment files - never commit real credentials.
+.env
+.env.*
+!.env.example
