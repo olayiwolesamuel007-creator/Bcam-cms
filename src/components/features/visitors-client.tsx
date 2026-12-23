@@ -265,7 +265,7 @@ export function VisitorsClient({ campuses, programs, canWrite, canConvert, defau
                     <tr key={visitor.id}>
                       <td className="px-4 py-3">
                         <p className="font-medium text-ink">{visitor.firstName} {visitor.lastName ?? ""}</p>
-                        {visitor.campus ? <p className="text-xs text-muted">{visitor.campus.name}</p> : null}
+                        {visitor.campus ? <p className="whitespace-nowrap text-xs text-muted">{visitor.campus.name}</p> : null}
                         {visitor.convertedToMember ? (
                           <p className="mt-1 text-xs font-medium text-accent">Member: {visitor.convertedToMember.firstName} {visitor.convertedToMember.lastName}</p>
                         ) : null}
@@ -278,7 +278,7 @@ export function VisitorsClient({ campuses, programs, canWrite, canConvert, defau
                       <td data-label="Status" className="px-4 py-3"><Badge tone={STATUS_TONES[visitor.status]}>{visitor.status.replace(/_/g, " ")}</Badge></td>
                       <td data-label="Visits" className="px-4 py-3">
                         <p className="font-medium text-ink">{visitor.visitCount}</p>
-                        <p className="text-xs text-muted">{visitor._count?.followUps ?? 0} follow-up{visitor._count?.followUps === 1 ? "" : "s"}</p>
+                        <p className="whitespace-nowrap text-xs text-muted">{visitor._count?.followUps ?? 0} follow-up{visitor._count?.followUps === 1 ? "" : "s"}</p>
                       </td>
                       <td data-label="First seen" className="whitespace-nowrap px-4 py-3 text-xs text-muted">
                         {visitor.firstVisitProgram ? (
@@ -292,7 +292,7 @@ export function VisitorsClient({ campuses, programs, canWrite, canConvert, defau
                       </td>
                       {canWrite || canConvert ? (
                         <td className="px-4 py-3">
-                          <div className="flex flex-wrap justify-end gap-2 max-md:justify-start">
+                          <div className="flex flex-nowrap justify-end gap-2 max-md:flex-wrap max-md:justify-start">
                             {canWrite && !isConverted && visitor.status !== "inactive" ? (
                               <Button size="sm" variant="secondary" onClick={() => openVisit(visitor)}>
                                 <CalendarPlus className="h-4 w-4" /> Log visit
