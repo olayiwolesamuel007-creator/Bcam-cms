@@ -136,7 +136,7 @@ export function CheckinClient() {
             <Church className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-sm font-semibold leading-tight text-ink">Grace Attendance</p>
+            <p className="text-sm font-semibold leading-tight text-ink">BCAM Attendance</p>
             <p className="text-xs leading-tight text-muted">Check-in</p>
           </div>
         </header>

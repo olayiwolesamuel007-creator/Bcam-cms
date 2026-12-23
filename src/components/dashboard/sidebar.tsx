@@ -128,7 +128,7 @@ export function Sidebar({
           <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-2 text-ink">
             <Church className="h-4 w-4" />
           </span>
-          <p className="truncate text-sm font-semibold tracking-tight text-ink">Grace Attendance</p>
+          <p className="truncate text-sm font-semibold tracking-tight text-ink">BCAM Attendance</p>
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 pb-4 pt-2" aria-label="Main navigation">
@@ -197,7 +197,7 @@ export function Sidebar({
               <Church className="h-4 w-4" />
             </span>
             <span className="min-w-0">
-              <span className="block truncate text-sm font-semibold leading-tight text-ink">Grace Attendance</span>
+              <span className="block truncate text-sm font-semibold leading-tight text-ink">BCAM Attendance</span>
               <span className="block truncate text-xs leading-tight text-muted">
                 {user.name} · <span className="capitalize">{roleLabel}</span>
               </span>

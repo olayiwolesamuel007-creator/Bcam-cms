@@ -1,4 +1,4 @@
-# Grace Attendance — Church Attendance & Engagement System
+# BCAM Attendance — Church Attendance & Engagement System
 
 A Next.js (App Router) application for tracking church attendance, newcomers, worker punctuality and follow-up, with device-bound QR check-in on Neon PostgreSQL + Prisma.
 

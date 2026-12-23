@@ -40,7 +40,7 @@ export function LoginForm() {
         <span className="mb-6 flex h-10 w-10 items-center justify-center rounded-lg bg-accent text-on-accent">
           <Church className="h-5 w-5" />
         </span>
-        <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-ink">Grace Attendance</h1>
+        <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-ink">BCAM Attendance</h1>
         <p className="mt-2 text-sm text-muted">Sign in to manage attendance and follow-up.</p>
       </header>
 

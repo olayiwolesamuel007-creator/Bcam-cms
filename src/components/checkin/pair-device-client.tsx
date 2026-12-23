@@ -57,7 +57,7 @@ export function PairDeviceClient() {
           <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent text-on-accent">
             <Church className="h-5 w-5" />
           </span>
-          <p className="text-sm font-semibold text-ink">Grace Attendance</p>
+          <p className="text-sm font-semibold text-ink">BCAM Attendance</p>
         </header>
 
         <div className="card p-6 sm:p-8">

@@ -3,11 +3,11 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: {
-    default: "Grace Attendance",
-    template: "%s · Grace Attendance",
+    default: "BCAM Attendance",
+    template: "%s · BCAM Attendance",
   },
   description: "Church attendance, engagement and follow-up management.",
-  applicationName: "Grace Attendance",
+  applicationName: "BCAM Attendance",
 };
 
 export const viewport: Viewport = {
