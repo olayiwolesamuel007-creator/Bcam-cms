@@ -76,10 +76,23 @@ export async function GET(request: NextRequest) {
       notRecorded: roster.filter((row) => !row.attendance).length,
     };
 
+    const serving = await prisma.servingAttendance.findMany({
+      where: { programId: program.id },
+      select: {
+        id: true,
+        status: true,
+        checkInTime: true,
+        method: true,
+        worker: { select: { id: true, firstName: true, lastName: true, role: true } },
+      },
+      orderBy: [{ checkInTime: "asc" }],
+    });
+
     return NextResponse.json({
       program,
       roster,
       counts,
+      serving,
     });
   } catch (error) {
     return jsonError(error);

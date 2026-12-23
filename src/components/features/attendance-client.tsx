@@ -37,6 +37,14 @@ interface RosterRow {
   attendance: AttendanceRecord | null;
 }
 
+interface ServingRow {
+  id: string;
+  status: "present" | "early" | "on_time" | "late" | "absent";
+  checkInTime: string | null;
+  method: string;
+  worker: { id: string; firstName: string; lastName: string | null; role: string | null };
+}
+
 interface RosterResponse {
   program: {
     id: string;
@@ -48,6 +56,7 @@ interface RosterResponse {
   };
   roster: RosterRow[];
   counts: { total: number; checkedIn: number; excused: number; absent: number; notRecorded: number };
+  serving: ServingRow[];
 }
 
 const STATUS_STYLES: Record<string, { label: string; className: string }> = {
@@ -92,7 +101,12 @@ export function AttendanceClient({
       const response = await fetch(`/api/attendance?programId=${targetProgramId}`);
       const payload = (await response.json()) as RosterResponse & { error?: string };
       if (!response.ok) throw new Error(payload.error ?? "Could not load attendance");
-      setData({ program: payload.program, roster: payload.roster, counts: payload.counts });
+      setData({
+        program: payload.program,
+        roster: payload.roster,
+        counts: payload.counts,
+        serving: payload.serving ?? [],
+      });
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Could not load attendance");
       setData(null);
@@ -300,6 +314,64 @@ export function AttendanceClient({
               </div>
             )}
           </Card>
+
+          {data ? (
+            <Card className="mt-6">
+              <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
+                <div>
+                  <h2 className="text-sm font-semibold text-ink">Serving team check-ins</h2>
+                  <p className="mt-1 text-xs text-muted">Workers without member records who scanned this program&apos;s QR.</p>
+                </div>
+                <span className="shrink-0 text-xs text-muted">{data.serving.length} checked in</span>
+              </div>
+              {data.serving.length === 0 ? (
+                <p className="px-5 py-8 text-sm text-muted">
+                  No serving team check-ins yet. Workers can tap &ldquo;Serving today?&rdquo; on the QR check-in page.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="table-mobile w-full text-left text-sm">
+                    <thead className="text-xs text-muted">
+                      <tr>
+                        <th className="px-5 py-3 font-medium">Worker</th>
+                        <th className="px-5 py-3 font-medium">Status</th>
+                        <th className="px-5 py-3 font-medium">Time / method</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line">
+                      {data.serving.map((row) => {
+                        const display =
+                          STATUS_STYLES[row.status] ?? { label: row.status, className: "bg-surface-2 text-muted" };
+                        return (
+                          <tr key={row.id}>
+                            <td className="px-5 py-3.5">
+                              <span className="font-medium text-ink">
+                                {row.worker.firstName} {row.worker.lastName ?? ""}
+                              </span>
+                              {row.worker.role ? <p className="mt-0.5 text-xs text-muted">{row.worker.role}</p> : null}
+                            </td>
+                            <td data-label="Status" className="px-5 py-3.5">
+                              <span className={`badge ${display.className}`}>{display.label}</span>
+                            </td>
+                            <td data-label="Time / method" className="px-5 py-3.5 text-xs text-muted">
+                              {row.checkInTime ? (
+                                <>
+                                  <p>{formatDateTime(row.checkInTime)}</p>
+                                  <p className="capitalize">{row.method.replace(/_/g, " ")}</p>
+                                </>
+                              ) : (
+                                "—"
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Card>
+          ) : null}
 
           <p className="mt-6 text-xs leading-relaxed text-muted">
             Manual worker check-ins after the QR cutoff are automatically flagged late. Only administrators can mark or change excused absences; excused absences reset the absence streak without notifying the member.

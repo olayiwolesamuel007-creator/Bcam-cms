@@ -7,6 +7,7 @@ A Next.js (App Router) application for tracking church attendance, newcomers, wo
 - **Members** — search, filter, pagination, create/edit, soft deactivate, CSV import with template, engagement score display.
 - **Programs & program types** — schedule services/events, per-program QR on/off switch, QR PNG download, configurable program-type rules (absence tracking, threshold, worker grace/cutoff, special events).
 - **Device-locked QR check-in** — public `/checkin?program=<id>` page. First scan registers the visitor and binds the device; returning devices check in automatically. Device tokens are random 256-bit values stored only as SHA-256 hashes.
+- **Serving-team self check-in** — on the same public QR page, workers tap "Serving today?" to pick their name from the serving roster or enter name + phone on first use. Stored separately in `ServingWorker` / `ServingAttendance` (never creates a Member or Visitor) with the worker timing rules and QR cutoff. Coordinators manage the roster under **Workers → Serving**.
 - **Staff pairing links** — short-lived (15 min) HMAC-signed link (`/checkin/pair?token=…`) binds a member's phone to their member record (one active device per member unless revoked).
 - **Manual attendance** — roster per program, mark present/absent, admin-only excused absences with reason. Manual worker check-ins after the QR cutoff are flagged `late`.
 - **Absence engine** — cron marks missing active members `auto_absent`, counts consecutive misses on eligible program types (excused absences reset the streak), respects onboarding grace, and opens an `absence` follow-up at the threshold.
@@ -30,6 +31,7 @@ A Next.js (App Router) application for tracking church attendance, newcomers, wo
 | Device binding | Each device token maps to exactly one member or visitor. `memberId` is never accepted from the client; the server resolves identity from the token. |
 | QR active window | Members may self check-in whenever the program QR is active. A QR without `?program=` resolves only today's active programs. Program QRs stop working when the staff deactivates them or the program is cancelled. |
 | Visitors vs members | Visitors are tracked separately and never enter the member absence engine. |
+| Serving-team check-in | Workers check in with "Serving today?" on `/checkin?program=<id>`. Only a `ServingWorker` + `ServingAttendance` record is written (no Member, Visitor or follow-up). Timing uses the program type's worker grace/cutoff; QR check-in is rejected after the cutoff. |
 | Auto conversion | Off by default (`auto_convert_visitors=false` / `AUTO_CONVERT_VISITORS=true`). When enabled, converts visitors older than `conversion_after_days` **and** with at least `conversion_after_visits` visits (`0` disables the visit-count requirement). Manual conversion is always available. |
 | Newcomer no-return | Creates a follow-up if a visitor has not returned after `newcomer_followup_no_return_days` (default 14) and has at most one visit. |
 

@@ -18,6 +18,7 @@ model Campus {
   users       User[]
   departments Department[]
   visitors    Visitor[]
+  servingWorkers ServingWorker[]
 }
 
 model Department {
@@ -29,6 +30,7 @@ model Department {
   campus  Campus   @relation(fields: [campusId], references: [id], onDelete: Cascade)
   members Member[]
   users   User[]
+  servingWorkers ServingWorker[]
 
   @@unique([campusId, name])
   @@index([campusId])
@@ -128,6 +130,7 @@ model Program {
   followUps        FollowUp[]
   visits           VisitorVisit[]
   firstTimeVisitors Visitor[]         @relation("FirstVisitProgram")
+  servingAttendance ServingAttendance[]
 
   @@index([programTypeId, date])
   @@index([campusId, date])
@@ -248,6 +251,48 @@ model VisitorVisit {
 
   @@unique([visitorId, programId])
   @@index([visitorId, visitDate])
+}
+
+// Serving-team roster: people who serve (ushers, media, choir, etc.) but are not
+// tracked as Members. Self-registered at QR check-in or managed on the Workers page.
+model ServingWorker {
+  id           String   @id @default(uuid())
+  firstName    String
+  lastName     String?
+  phone        String?  @unique
+  role         String?
+  campusId     String?
+  departmentId String?
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  campus     Campus?           @relation(fields: [campusId], references: [id], onDelete: SetNull)
+  department Department?       @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  attendance ServingAttendance[]
+
+  @@index([active, firstName])
+  @@index([campusId])
+  @@index([departmentId])
+}
+
+// Attendance for ServingWorker check-ins, kept separate from Member attendance.
+model ServingAttendance {
+  id          String           @id @default(uuid())
+  workerId    String
+  programId   String
+  checkInTime DateTime?
+  method      AttendanceMethod @default(qr_self)
+  status      AttendanceStatus
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  worker  ServingWorker @relation(fields: [workerId], references: [id], onDelete: Cascade)
+  program Program       @relation(fields: [programId], references: [id], onDelete: Cascade)
+
+  @@unique([workerId, programId])
+  @@index([programId, status])
+  @@index([workerId, createdAt])
 }
 
 model WorkerAssignment {

@@ -8,6 +8,7 @@ import {
   ShieldAlert,
   Trash2,
   UserCog,
+  Users,
 } from "lucide-react";
 import { Alert, Badge, Button, Card, EmptyState, Modal, PageHeader } from "@/components/ui";
 import { formatDateOnly, formatDateTime } from "@/lib/time";
@@ -20,6 +21,17 @@ interface ProgramOption {
 interface WorkerOption {
   id: string;
   name: string;
+}
+
+interface ServingWorkerRow {
+  id: string;
+  firstName: string;
+  lastName: string | null;
+  phone: string | null;
+  role: string | null;
+  active: boolean;
+  campus: { id: string; name: string } | null;
+  _count?: { attendance: number };
 }
 
 interface AssignmentRow {
@@ -68,7 +80,7 @@ export function WorkersClient({
   fines: Fines;
 }) {
   const [programId, setProgramId] = useState(programs[0]?.id ?? "");
-  const [tab, setTab] = useState<"assignments" | "discipline">("assignments");
+  const [tab, setTab] = useState<"assignments" | "discipline" | "serving">("assignments");
   const [assignments, setAssignments] = useState<AssignmentRow[]>([]);
   const [disciplines, setDisciplines] = useState<DisciplineRow[]>([]);
   const [loading, setLoading] = useState(false);
@@ -90,6 +102,37 @@ export function WorkersClient({
   const [discSaving, setDiscSaving] = useState(false);
   const [discError, setDiscError] = useState<string | null>(null);
   const [statusBusyId, setStatusBusyId] = useState<string | null>(null);
+
+  const [roster, setRoster] = useState<ServingWorkerRow[]>([]);
+  const [rosterLoading, setRosterLoading] = useState(true);
+  const [rosterOpen, setRosterOpen] = useState(false);
+  const [rosterFirstName, setRosterFirstName] = useState("");
+  const [rosterLastName, setRosterLastName] = useState("");
+  const [rosterPhone, setRosterPhone] = useState("");
+  const [rosterRole, setRosterRole] = useState("");
+  const [rosterSaving, setRosterSaving] = useState(false);
+  const [rosterError, setRosterError] = useState<string | null>(null);
+  const [rosterBusyId, setRosterBusyId] = useState<string | null>(null);
+
+  const loadRoster = useCallback(async () => {
+    setRosterLoading(true);
+    try {
+      const response = await fetch("/api/serving-workers");
+      const data = (await response.json().catch(() => null)) as
+        | { items?: ServingWorkerRow[]; error?: string }
+        | null;
+      if (!response.ok || !data) throw new Error(data?.error ?? "Could not load serving team");
+      setRoster(data.items ?? []);
+    } catch (rosterLoadError) {
+      setError(rosterLoadError instanceof Error ? rosterLoadError.message : "Could not load serving team");
+    } finally {
+      setRosterLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadRoster();
+  }, [loadRoster]);
 
   const load = useCallback(async (targetProgramId: string) => {
     if (!targetProgramId) {
@@ -230,6 +273,64 @@ export function WorkersClient({
     }
   }
 
+  function openRoster() {
+    setRosterFirstName("");
+    setRosterLastName("");
+    setRosterPhone("");
+    setRosterRole("");
+    setRosterError(null);
+    setRosterOpen(true);
+  }
+
+  async function createServingWorker(event: React.FormEvent) {
+    event.preventDefault();
+    setRosterSaving(true);
+    setRosterError(null);
+    try {
+      const response = await fetch("/api/serving-workers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          firstName: rosterFirstName,
+          lastName: rosterLastName || undefined,
+          phone: rosterPhone || undefined,
+          role: rosterRole || undefined,
+        }),
+      });
+      const data = (await response.json().catch(() => null)) as (ServingWorkerRow & { error?: string }) | null;
+      if (!response.ok || !data) throw new Error(data?.error ?? "Could not add serving team member");
+      setRosterOpen(false);
+      setNotice("Serving team member added.");
+      await loadRoster();
+    } catch (createError) {
+      setRosterError(createError instanceof Error ? createError.message : "Could not add serving team member");
+    } finally {
+      setRosterSaving(false);
+    }
+  }
+
+  async function toggleServingWorker(worker: ServingWorkerRow) {
+    setRosterBusyId(worker.id);
+    setError(null);
+    try {
+      const response = await fetch(`/api/serving-workers/${worker.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ active: !worker.active }),
+      });
+      const data = (await response.json().catch(() => null)) as (ServingWorkerRow & { error?: string }) | null;
+      if (!response.ok || !data) throw new Error(data?.error ?? "Could not update serving team member");
+      setRoster((current) => current.map((item) => (item.id === worker.id ? { ...item, ...data } : item)));
+      setNotice(
+        `${`${worker.firstName} ${worker.lastName ?? ""}`.trim()} ${!worker.active ? "reactivated" : "deactivated"}.`,
+      );
+    } catch (toggleError) {
+      setError(toggleError instanceof Error ? toggleError.message : "Could not update serving team member");
+    } finally {
+      setRosterBusyId(null);
+    }
+  }
+
   const assignmentMemberIds = new Set(assignments.map((assignment) => assignment.member.id));
   const eligibleDiscMembers = workers.filter((worker) => assignmentMemberIds.has(worker.id));
   const totalFines = disciplines
@@ -265,20 +366,27 @@ export function WorkersClient({
                   {programs.map((program) => <option key={program.id} value={program.id}>{program.label}</option>)}
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1 sm:inline-flex">
+              <div className="grid w-full grid-cols-3 gap-1 rounded-lg border border-line bg-surface-2 p-1 sm:inline-flex sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setTab("assignments")}
-                  className={`inline-flex items-center justify-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium transition duration-150 ease-out sm:text-sm ${tab === "assignments" ? "bg-surface text-ink shadow-ambient" : "text-muted hover:text-ink"}`}
+                  className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1.5 text-xs font-medium transition duration-150 ease-out sm:gap-2 sm:px-3 sm:text-sm ${tab === "assignments" ? "bg-surface text-ink shadow-ambient" : "text-muted hover:text-ink"}`}
                 >
-                  <UserCog className="h-4 w-4" /> Assignments ({assignments.length})
+                  <UserCog className="hidden h-4 w-4 sm:block" /> Assignments <span className="hidden sm:inline">({assignments.length})</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setTab("discipline")}
-                  className={`inline-flex items-center justify-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium transition duration-150 ease-out sm:text-sm ${tab === "discipline" ? "bg-surface text-ink shadow-ambient" : "text-muted hover:text-ink"}`}
+                  className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1.5 text-xs font-medium transition duration-150 ease-out sm:gap-2 sm:px-3 sm:text-sm ${tab === "discipline" ? "bg-surface text-ink shadow-ambient" : "text-muted hover:text-ink"}`}
                 >
-                  <ShieldAlert className="h-4 w-4" /> Discipline ({disciplines.length})
+                  <ShieldAlert className="hidden h-4 w-4 sm:block" /> Discipline <span className="hidden sm:inline">({disciplines.length})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTab("serving")}
+                  className={`inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1.5 text-xs font-medium transition duration-150 ease-out sm:gap-2 sm:px-3 sm:text-sm ${tab === "serving" ? "bg-surface text-ink shadow-ambient" : "text-muted hover:text-ink"}`}
+                >
+                  <Users className="hidden h-4 w-4 sm:block" /> Serving <span className="hidden sm:inline">({roster.length})</span>
                 </button>
               </div>
             </div>
@@ -342,7 +450,7 @@ export function WorkersClient({
                 </div>
               )}
             </Card>
-          ) : (
+          ) : tab === "discipline" ? (
             <Card>
               <div className="flex flex-col gap-4 border-b border-line px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -409,6 +517,80 @@ export function WorkersClient({
                               <Badge tone={STATUS_TONES[discipline.status]}>{discipline.status}</Badge>
                             )}
                           </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </Card>
+          ) : (
+            <Card>
+              <div className="flex flex-col gap-3 border-b border-line px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="text-sm font-semibold text-ink">Serving team</h2>
+                  <p className="mt-1 text-xs text-muted">
+                    People who check in with &ldquo;Serving today&rdquo; on the QR page. They are not members or visitors.
+                  </p>
+                </div>
+                {canWrite ? (
+                  <Button size="sm" onClick={openRoster}>
+                    <Plus className="h-4 w-4" /> Add worker
+                  </Button>
+                ) : null}
+              </div>
+              {rosterLoading && roster.length === 0 ? (
+                <p className="px-5 py-8 text-sm text-muted">Loading serving team…</p>
+              ) : roster.length === 0 ? (
+                <div className="p-4">
+                  <EmptyState
+                    className="border-0 bg-transparent p-4 sm:p-6"
+                    title="No serving team yet"
+                    description="Workers can add themselves on the QR check-in page by tapping “Serving today”, or you can add them here."
+                    action={canWrite ? <Button onClick={openRoster}><Plus className="h-4 w-4" /> Add worker</Button> : undefined}
+                  />
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="table-mobile w-full text-left text-sm">
+                    <thead className="text-xs text-muted">
+                      <tr>
+                        <th className="px-4 py-3 font-medium">Worker</th>
+                        <th className="px-4 py-3 font-medium">Role</th>
+                        <th className="px-4 py-3 font-medium">Check-ins</th>
+                        <th className="px-4 py-3 font-medium">Status</th>
+                        {canWrite ? <th className="px-4 py-3 text-right font-medium">Actions</th> : null}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-line">
+                      {roster.map((worker) => (
+                        <tr key={worker.id}>
+                          <td className="px-4 py-3">
+                            <p className="font-medium text-ink">{worker.firstName} {worker.lastName ?? ""}</p>
+                            <p className="text-xs text-muted">
+                              {worker.phone ?? "No phone"}
+                              {worker.campus ? ` · ${worker.campus.name}` : ""}
+                            </p>
+                          </td>
+                          <td data-label="Role" className="px-4 py-3 text-muted">{worker.role || "—"}</td>
+                          <td data-label="Check-ins" className="px-4 py-3 tabular-nums text-muted">{worker._count?.attendance ?? 0}</td>
+                          <td data-label="Status" className="px-4 py-3">
+                            <Badge tone={worker.active ? "green" : "slate"}>{worker.active ? "active" : "inactive"}</Badge>
+                          </td>
+                          {canWrite ? (
+                            <td className="px-4 py-3">
+                              <div className="flex justify-end max-md:justify-start">
+                                <Button
+                                  size="sm"
+                                  variant="secondary"
+                                  loading={rosterBusyId === worker.id}
+                                  onClick={() => void toggleServingWorker(worker)}
+                                >
+                                  {worker.active ? "Deactivate" : "Reactivate"}
+                                </Button>
+                              </div>
+                            </td>
+                          ) : null}
                         </tr>
                       ))}
                     </tbody>
@@ -487,6 +669,65 @@ export function WorkersClient({
           <div className="flex flex-col-reverse gap-2 border-t border-line pt-6 sm:flex-row sm:justify-end">
             <Button type="button" variant="secondary" onClick={() => setDiscOpen(false)}>Cancel</Button>
             <Button type="submit" loading={discSaving} disabled={!discMemberId || !reason.trim()}>Record discipline</Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal open={rosterOpen} onClose={() => setRosterOpen(false)} title="Add serving team member">
+        <form onSubmit={createServingWorker} className="space-y-6">
+          {rosterError ? <Alert tone="error">{rosterError}</Alert> : null}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="roster-first" className="field-label">First name *</label>
+              <input
+                id="roster-first"
+                required
+                value={rosterFirstName}
+                onChange={(event) => setRosterFirstName(event.target.value)}
+                className="input"
+                placeholder="Ada"
+              />
+            </div>
+            <div>
+              <label htmlFor="roster-last" className="field-label">Last name</label>
+              <input
+                id="roster-last"
+                value={rosterLastName}
+                onChange={(event) => setRosterLastName(event.target.value)}
+                className="input"
+                placeholder="Okafor"
+              />
+            </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div>
+              <label htmlFor="roster-phone" className="field-label">Phone number</label>
+              <input
+                id="roster-phone"
+                type="tel"
+                value={rosterPhone}
+                onChange={(event) => setRosterPhone(event.target.value)}
+                className="input"
+                placeholder="+234 801 234 5678"
+              />
+            </div>
+            <div>
+              <label htmlFor="roster-role" className="field-label">Serving role</label>
+              <input
+                id="roster-role"
+                value={rosterRole}
+                onChange={(event) => setRosterRole(event.target.value)}
+                className="input"
+                placeholder="Usher, Media, Choir…"
+              />
+            </div>
+          </div>
+          <p className="rounded-xl bg-canvas px-4 py-3 text-xs leading-relaxed text-muted">
+            Serving team entries are kept separate from Members and Visitors. Workers can pick their name — or enter their name and phone on first use — on the program QR check-in page.
+          </p>
+          <div className="flex flex-col-reverse gap-2 border-t border-line pt-6 sm:flex-row sm:justify-end">
+            <Button type="button" variant="secondary" onClick={() => setRosterOpen(false)}>Cancel</Button>
+            <Button type="submit" loading={rosterSaving} disabled={!rosterFirstName.trim()}>Add worker</Button>
           </div>
         </form>
       </Modal>
