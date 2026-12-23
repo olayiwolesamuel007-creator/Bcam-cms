@@ -3,12 +3,10 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Clock,
   Copy,
   Plus,
   QrCode,
   Settings2,
-  Users,
 } from "lucide-react";
 import { Alert, Badge, Button, Card, EmptyState, Modal, PageHeader } from "@/components/ui";
 import { formatDateTime } from "@/lib/time";
@@ -254,7 +252,7 @@ export function ProgramsClient({ initialProgramTypes, campuses, canWrite, defaul
       {error ? <div className="mb-4"><Alert tone="error">{error}</Alert></div> : null}
 
       {loading && programs.length === 0 ? (
-        <Card className="p-8 text-center text-sm text-slate-500 sm:p-12">Loading programs…</Card>
+        <Card className="p-8 text-sm text-muted">Loading programs…</Card>
       ) : programs.length === 0 ? (
         <EmptyState
           title="No programs yet"
@@ -262,37 +260,31 @@ export function ProgramsClient({ initialProgramTypes, campuses, canWrite, defaul
           action={canWrite ? <Button onClick={openCreate}><Plus className="h-4 w-4" /> Schedule program</Button> : undefined}
         />
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           {programs.map((program) => (
-            <Card key={program.id} className="p-4 sm:p-5">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <Card key={program.id} className="p-5 sm:p-6">
+              <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex min-w-0 items-start gap-4">
-                  <div className="flex h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-indigo-50 text-indigo-800">
-                    <span className="text-[10px] font-semibold uppercase leading-none">
+                  <div className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-lg border border-line bg-surface-2 text-ink">
+                    <span className="text-[10px] font-medium uppercase leading-none tracking-wide text-muted">
                       {new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }).format(new Date(program.date))}
                     </span>
-                    <span className="text-lg font-semibold leading-tight">
+                    <span className="mt-0.5 text-sm font-semibold leading-none">
                       {new Intl.DateTimeFormat("en-GB", { day: "2-digit", timeZone: "UTC" }).format(new Date(program.date))}
                     </span>
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-base font-semibold text-slate-900">{program.name}</h2>
+                      <h2 className="text-base font-semibold text-ink">{program.name}</h2>
                       <Badge tone="indigo">{program.programType.name}</Badge>
                       <Badge tone={STATUS_TONES[program.status]}>{program.status}</Badge>
                     </div>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
-                      <span className="inline-flex items-center gap-1">
-                        <Clock className="h-3.5 w-3.5" /> {formatDateTime(program.startTime)}
-                      </span>
-                      {program.campus ? (
-                        <span className="inline-flex items-center gap-1">
-                          <Users className="h-3.5 w-3.5" /> {program.campus.name}
-                        </span>
-                      ) : null}
+                    <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                      <span>{formatDateTime(program.startTime)}</span>
+                      {program.campus ? <span>{program.campus.name}</span> : null}
                       <span>{program._count?.attendance ?? 0} attendance records</span>
                       <span>{program._count?.visits ?? 0} visitor visits</span>
-                    </div>
+                    </p>
                   </div>
                 </div>
 
@@ -305,13 +297,13 @@ export function ProgramsClient({ initialProgramTypes, campuses, canWrite, defaul
                       aria-label={`QR check-in for ${program.name}`}
                       disabled={togglingId === program.id || program.status === "cancelled"}
                       onClick={() => void toggleQr(program)}
-                      className={`inline-flex items-center justify-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition disabled:opacity-50 max-sm:min-h-11 max-sm:flex-1 ${
+                      className={`inline-flex min-h-9 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition duration-150 ease-out disabled:pointer-events-none disabled:opacity-40 max-sm:min-h-11 max-sm:flex-1 ${
                         program.qrActive
-                          ? "border-emerald-200 bg-emerald-50 text-emerald-800"
-                          : "border-slate-200 bg-slate-50 text-slate-500"
+                          ? "border-accent-line bg-accent-soft text-accent"
+                          : "border-line bg-surface text-muted hover:bg-hover"
                       }`}
                     >
-                      <span className={`h-2 w-2 rounded-full ${program.qrActive ? "bg-emerald-500" : "bg-slate-400"}`} />
+                      <span className={`h-2 w-2 rounded-full ${program.qrActive ? "bg-accent" : "bg-faint"}`} />
                       {program.qrActive ? "QR active" : "QR inactive"}
                     </button>
                   ) : (
@@ -335,7 +327,7 @@ export function ProgramsClient({ initialProgramTypes, campuses, canWrite, defaul
       )}
 
       <Modal open={formOpen} onClose={() => setFormOpen(false)} title="Schedule a program" wide>
-        <form onSubmit={createProgram} className="space-y-4">
+        <form onSubmit={createProgram} className="space-y-6">
           {formError ? <Alert tone="error">{formError}</Alert> : null}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
@@ -371,15 +363,15 @@ export function ProgramsClient({ initialProgramTypes, campuses, canWrite, defaul
               <label className="field-label" htmlFor="program-end">End time</label>
               <input id="program-end" type="datetime-local" value={endTime} onChange={(event) => setEndTime(event.target.value)} className="input" />
             </div>
-            <label className="flex items-center gap-2 self-end rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-700">
-              <input type="checkbox" checked={qrActive} onChange={(event) => setQrActive(event.target.checked)} className="h-4 w-4 rounded border-slate-300 text-indigo-700" />
+            <label className="flex items-center gap-2 self-end rounded-lg border border-line bg-canvas px-4 py-3 text-sm text-ink">
+              <input type="checkbox" checked={qrActive} onChange={(event) => setQrActive(event.target.checked)} className="h-4 w-4 rounded accent-accent" />
               Activate QR check-in immediately
             </label>
           </div>
-          <p className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-xs text-slate-500">
+          <p className="rounded-xl bg-canvas px-4 py-3 text-xs leading-relaxed text-muted">
             Times use your browser timezone. Members can self check-in for as long as the QR remains active; workers must scan within the program type&apos;s cutoff.
           </p>
-          <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-2 border-t border-line pt-6 sm:flex-row sm:justify-end">
             <Button type="button" variant="secondary" onClick={() => setFormOpen(false)}>Cancel</Button>
             <Button type="submit" loading={saving}>Schedule program</Button>
           </div>
@@ -387,24 +379,24 @@ export function ProgramsClient({ initialProgramTypes, campuses, canWrite, defaul
       </Modal>
 
       <Modal open={typesOpen} onClose={() => setTypesOpen(false)} title="Program types & rules" wide>
-        <div className="space-y-5">
-          <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
+        <div className="space-y-6">
+          <div className="divide-y divide-line rounded-xl border border-line bg-canvas">
             {programTypes.map((type) => (
-              <div key={type.id} className="flex flex-col gap-1 px-3.5 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div key={type.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <p className="text-sm font-medium text-slate-900">{type.name}</p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-sm font-medium text-ink">{type.name}</p>
+                  <p className="mt-1 text-xs text-muted">
                     {type.countsForAbsence ? `Absence tracking after ${type.absenceThreshold} misses` : "Does not trigger absence follow-up"}
                     {" · "}Worker grace {type.workerGraceMinutes}m · QR cutoff {type.workerQrCutoffMinutes}m
                   </p>
                 </div>
-                {type.isSpecial ? <Badge tone="violet">Special</Badge> : <Badge tone="sky">Regular</Badge>}
+                {type.isSpecial ? <Badge tone="slate">Special</Badge> : <Badge tone="sky">Regular</Badge>}
               </div>
             ))}
           </div>
 
-          <form onSubmit={createProgramType} className="space-y-4 rounded-xl border border-slate-200 p-4">
-            <h3 className="text-sm font-semibold text-slate-900">Add a program type</h3>
+          <form onSubmit={createProgramType} className="space-y-6 rounded-xl border border-line p-4 sm:p-6">
+            <h3 className="text-sm font-semibold text-ink">Add a program type</h3>
             {typeError ? <Alert tone="error">{typeError}</Alert> : null}
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
@@ -423,13 +415,13 @@ export function ProgramsClient({ initialProgramTypes, campuses, canWrite, defaul
                 <label className="field-label" htmlFor="type-cutoff">Worker QR cutoff (minutes)</label>
                 <input id="type-cutoff" type="number" min={0} max={480} value={workerCutoff} onChange={(event) => setWorkerCutoff(Number(event.target.value))} className="input" />
               </div>
-              <div className="flex flex-col justify-end gap-2">
-                <label className="flex items-center gap-2 text-sm text-slate-700">
-                  <input type="checkbox" checked={countsForAbsence} onChange={(event) => setCountsForAbsence(event.target.checked)} className="h-4 w-4 rounded border-slate-300 text-indigo-700" />
+              <div className="flex flex-col justify-end gap-4">
+                <label className="flex items-center gap-2 text-sm text-ink">
+                  <input type="checkbox" checked={countsForAbsence} onChange={(event) => setCountsForAbsence(event.target.checked)} className="h-4 w-4 rounded accent-accent" />
                   Counts toward absent-member follow-up
                 </label>
-                <label className="flex items-center gap-2 text-sm text-slate-700">
-                  <input type="checkbox" checked={isSpecial} onChange={(event) => setIsSpecial(event.target.checked)} className="h-4 w-4 rounded border-slate-300 text-indigo-700" />
+                <label className="flex items-center gap-2 text-sm text-ink">
+                  <input type="checkbox" checked={isSpecial} onChange={(event) => setIsSpecial(event.target.checked)} className="h-4 w-4 rounded accent-accent" />
                   Special program
                 </label>
               </div>
@@ -440,7 +432,7 @@ export function ProgramsClient({ initialProgramTypes, campuses, canWrite, defaul
               </Button>
             </div>
           </form>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs leading-relaxed text-muted">
             Only program types marked for absence tracking trigger the 2-miss follow-up. Midweek, Vigil and special events can still track attendance without triggering follow-up.
           </p>
         </div>
@@ -448,10 +440,10 @@ export function ProgramsClient({ initialProgramTypes, campuses, canWrite, defaul
 
       <Modal open={Boolean(qr)} onClose={() => setQr(null)} title={qr ? `Check-in QR · ${qr.program.name}` : "Check-in QR"}>
         {qr ? (
-          <div className="space-y-4">
-            <div className="flex justify-center rounded-2xl border border-slate-200 bg-white p-4">
+          <div className="space-y-6">
+            <div className="flex justify-center rounded-xl border border-line bg-surface p-6">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={qr.dataUrl} alt={`Check-in QR code for ${qr.program.name}`} className="h-auto w-full max-w-64 sm:h-64 sm:w-64" />
+              <img src={qr.dataUrl} alt={`Check-in QR code for ${qr.program.name}`} className="h-auto w-full max-w-64" />
             </div>
             <div className="flex flex-col gap-2 sm:flex-row">
               <input readOnly value={qr.url} className="input min-w-0 flex-1 font-mono text-xs" onFocus={(event) => event.currentTarget.select()} aria-label="Check-in URL" />
@@ -459,7 +451,7 @@ export function ProgramsClient({ initialProgramTypes, campuses, canWrite, defaul
                 <Copy className="h-4 w-4" /> {copied ? "Copied" : "Copy"}
               </Button>
             </div>
-            <p className="text-xs leading-relaxed text-slate-500">
+            <p className="text-xs leading-relaxed text-muted">
               Display this QR at the entrance. A first-time scan opens the newcomer form and locks check-in to that device. Returning members are checked in automatically once their device is paired.
             </p>
             <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-between">

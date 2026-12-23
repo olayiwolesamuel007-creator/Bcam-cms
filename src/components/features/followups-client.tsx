@@ -10,7 +10,7 @@ import {
   RefreshCw,
   UserRound,
 } from "lucide-react";
-import { Alert, Badge, Button, Card, EmptyState, PageHeader } from "@/components/ui";
+import { Alert, Badge, Button, Card, EmptyState, PageHeader, Pagination } from "@/components/ui";
 import { formatDateOnly, formatDateTime } from "@/lib/time";
 import type { FollowUpRow } from "@/types/api";
 
@@ -120,8 +120,8 @@ export function FollowupsClient({ canWrite, currentUserId }: Props) {
       {notice ? <div className="mb-4"><Alert tone="success">{notice}</Alert></div> : null}
       {error ? <div className="mb-4"><Alert tone="error">{error}</Alert></div> : null}
 
-      <Card className="mb-4 p-3.5 sm:mb-5 sm:p-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <Card className="mb-6 p-4 sm:p-5">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
           <div className="w-full sm:w-52">
             <label htmlFor="fu-status" className="field-label">Status</label>
             <select id="fu-status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="input">
@@ -149,7 +149,7 @@ export function FollowupsClient({ canWrite, currentUserId }: Props) {
       </Card>
 
       {loading && items.length === 0 ? (
-        <Card className="p-8 text-center text-sm text-slate-500 sm:p-12">Loading follow-ups…</Card>
+        <Card className="p-8 text-sm text-muted">Loading follow-ups…</Card>
       ) : items.length === 0 ? (
         <EmptyState
           title="Nothing in the queue"
@@ -175,13 +175,15 @@ export function FollowupsClient({ canWrite, currentUserId }: Props) {
       )}
 
       {totalPages > 1 ? (
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
-          <span>Page {page} of {totalPages}</span>
-          <div className="flex gap-2">
-            <Button variant="secondary" size="sm" disabled={page <= 1 || loading} onClick={() => void load(page - 1)}>Previous</Button>
-            <Button variant="secondary" size="sm" disabled={page >= totalPages || loading} onClick={() => void load(page + 1)}>Next</Button>
-          </div>
-        </div>
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          itemLabel="follow-up"
+          loading={loading}
+          onPage={(target) => void load(target)}
+          className="mt-4 rounded-card border border-line bg-surface"
+        />
       ) : null}
     </>
   );
@@ -243,36 +245,36 @@ function FollowUpCard({
   }
 
   return (
-    <Card className={`p-4 sm:p-5 ${isOpen ? "" : "opacity-85"}`}>
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div className="min-w-0 flex-1 space-y-3">
+    <Card className={`p-5 sm:p-6 ${isOpen ? "" : "opacity-80"}`}>
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
+        <div className="min-w-0 flex-1 space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={REASON_TONES[item.reason]}>{REASON_LABELS[item.reason]}</Badge>
-            <Badge tone={STATUS_TONES[item.status]}>{item.status}</Badge>
-            <span className="text-xs text-slate-400">Opened {formatDateTime(item.createdAt)}</span>
+            <Badge tone={STATUS_TONES[item.status]} className="capitalize">{item.status}</Badge>
+            <span className="text-xs text-faint">Opened {formatDateTime(item.createdAt)}</span>
           </div>
 
           <div>
-            <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900 sm:text-lg">
-              <UserRound className="h-4 w-4 shrink-0 text-slate-400" /> <span className="min-w-0 break-words">{fullName}</span>
+            <h2 className="flex items-center gap-2 text-base font-semibold text-ink">
+              <UserRound className="h-4 w-4 shrink-0 text-faint" /> <span className="min-w-0 break-words">{fullName}</span>
             </h2>
-            <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
               {person?.phone ? (
-                <a href={`tel:${person.phone}`} className="inline-flex items-center gap-1 text-indigo-700 hover:underline">
-                  <Phone className="h-3.5 w-3.5" /> {person.phone}
+                <a href={`tel:${person.phone}`} className="inline-flex items-center gap-2 text-accent transition duration-150 ease-out hover:underline">
+                  <Phone className="h-4 w-4" /> {person.phone}
                 </a>
               ) : null}
               {person?.email ? (
-                <a href={`mailto:${person.email}`} className="inline-flex items-center gap-1 text-indigo-700 hover:underline">
-                  <Mail className="h-3.5 w-3.5" /> {person.email}
+                <a href={`mailto:${person.email}`} className="inline-flex items-center gap-2 text-accent transition duration-150 ease-out hover:underline">
+                  <Mail className="h-4 w-4" /> {person.email}
                 </a>
               ) : null}
-              {!person?.phone && !person?.email ? <span className="text-xs text-slate-400">No contact details on record</span> : null}
+              {!person?.phone && !person?.email ? <span className="text-xs text-faint">No contact details on record</span> : null}
             </div>
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
               {item.sourceProgram ? (
-                <span className="inline-flex items-center gap-1">
-                  <CalendarClock className="h-3.5 w-3.5" /> {item.sourceProgram.name} · {formatDateOnly(item.sourceProgram.date)}
+                <span className="inline-flex items-center gap-2">
+                  <CalendarClock className="h-4 w-4" /> {item.sourceProgram.name} · {formatDateOnly(item.sourceProgram.date)}
                 </span>
               ) : null}
               {item.visitor ? (
@@ -280,24 +282,24 @@ function FollowUpCard({
               ) : null}
               {item.reason === "absence" ? <span>Trigger: consecutive missed services</span> : null}
               {assigneeName(item.assignedTo) ? (
-                <span className="inline-flex items-center gap-1"><CheckCircle2 className="h-3.5 w-3.5" /> Assigned to {assigneeName(item.assignedTo)}</span>
+                <span className="inline-flex items-center gap-2"><CheckCircle2 className="h-4 w-4" /> Assigned to {assigneeName(item.assignedTo)}</span>
               ) : null}
               {item.resolvedAt ? <span>Resolved {formatDateTime(item.resolvedAt)}</span> : null}
             </div>
           </div>
 
           {item.notes ? (
-            <div className="rounded-xl bg-slate-50 px-3.5 py-2.5 text-sm text-slate-700">
-              <span className="text-xs font-medium uppercase tracking-wide text-slate-400">Latest note</span>
-              <p className="mt-0.5 whitespace-pre-line">{item.notes}</p>
+            <div className="rounded-xl bg-canvas px-4 py-3 text-sm text-muted">
+              <span className="mb-1 block text-xs font-medium text-muted">Latest note</span>
+              <p className="whitespace-pre-line text-ink">{item.notes}</p>
             </div>
           ) : null}
         </div>
 
         {canWrite ? (
-          <div className="w-full shrink-0 space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 sm:p-4 lg:w-80">
+          <div className="w-full shrink-0 space-y-4 rounded-xl border border-line bg-canvas p-4 sm:p-5 lg:w-80">
             <div>
-              <label htmlFor={`status-${item.id}`} className="field-label !text-xs">Status</label>
+              <label htmlFor={`status-${item.id}`} className="field-label">Status</label>
               <select id={`status-${item.id}`} value={status} onChange={(event) => setStatus(event.target.value as FollowUpRow["status"])} className="input">
                 <option value="pending">Pending</option>
                 <option value="contacted">Contacted</option>
@@ -307,7 +309,7 @@ function FollowUpCard({
               </select>
             </div>
             <div>
-              <label htmlFor={`assignee-${item.id}`} className="field-label !text-xs">Assigned to</label>
+              <label htmlFor={`assignee-${item.id}`} className="field-label">Assigned to</label>
               <select
                 id={`assignee-${item.id}`}
                 value={assignedTo}
@@ -326,7 +328,7 @@ function FollowUpCard({
               </select>
             </div>
             <div>
-              <label htmlFor={`notes-${item.id}`} className="field-label !text-xs">Contact notes / outcome</label>
+              <label htmlFor={`notes-${item.id}`} className="field-label">Contact notes / outcome</label>
               <textarea
                 id={`notes-${item.id}`}
                 rows={3}
@@ -337,7 +339,7 @@ function FollowUpCard({
               />
             </div>
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
-              {saved ? <span className="text-xs font-medium text-emerald-700 sm:mr-auto">Saved</span> : null}
+              {saved ? <span className="text-xs font-medium text-success sm:mr-auto">Saved</span> : null}
               <Button size="sm" loading={saving} onClick={() => void save()} className="max-sm:min-h-11 max-sm:w-full">Save update</Button>
             </div>
           </div>

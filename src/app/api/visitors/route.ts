@@ -1,4 +1,6 @@
+import type { Prisma } from "@prisma/client";
 import { NextResponse, type NextRequest } from "next/server";
+import { z } from "zod";
 import { writeAuditLog } from "@/lib/audit";
 import { requireApiUser } from "@/lib/authz";
 import { prisma } from "@/lib/db";
@@ -8,6 +10,59 @@ import { visitorCreateSchema } from "@/lib/validation/visitors";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+const listQuerySchema = z.object({
+  query: z.string().trim().max(100).optional(),
+  status: z.enum(["new", "following_up", "returning", "converted", "inactive"]).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+});
+
+export async function GET(request: NextRequest) {
+  try {
+    const user = await requireApiUser("visitors:read");
+    const raw = Object.fromEntries(request.nextUrl.searchParams.entries());
+    const query = listQuerySchema.parse(raw);
+
+    const filters: Prisma.VisitorWhereInput[] = [];
+    if (user.campusId && user.role !== "admin" && user.role !== "pastor") {
+      filters.push({ campusId: user.campusId });
+    }
+    if (query.status) filters.push({ status: query.status });
+    if (query.query) {
+      const term = query.query;
+      filters.push({
+        OR: [
+          { firstName: { contains: term, mode: "insensitive" } },
+          { lastName: { contains: term, mode: "insensitive" } },
+          { phone: { contains: term, mode: "insensitive" } },
+          { email: { contains: term, mode: "insensitive" } },
+        ],
+      });
+    }
+
+    const where: Prisma.VisitorWhereInput = filters.length > 0 ? { AND: filters } : {};
+    const pageSize = 25;
+    const [items, total] = await Promise.all([
+      prisma.visitor.findMany({
+        where,
+        include: {
+          campus: { select: { id: true, name: true } },
+          firstVisitProgram: { select: { id: true, name: true, date: true } },
+          convertedToMember: { select: { id: true, firstName: true, lastName: true } },
+          _count: { select: { visits: true, followUps: true } },
+        },
+        orderBy: { createdAt: "desc" },
+        skip: (query.page - 1) * pageSize,
+        take: pageSize,
+      }),
+      prisma.visitor.count({ where }),
+    ]);
+
+    return NextResponse.json({ items, total, page: query.page, pageSize });
+  } catch (error) {
+    return jsonError(error);
+  }
+}
 
 export async function POST(request: NextRequest) {
   try {

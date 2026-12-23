@@ -257,20 +257,28 @@ export function WorkersClient({
         <EmptyState title="No programs available" description="Schedule a program before assigning workers." />
       ) : (
         <>
-          <Card className="mb-4 p-3.5 sm:mb-5 sm:p-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <Card className="mb-6 p-4 sm:p-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div className="w-full sm:max-w-xl">
                 <label htmlFor="worker-program" className="field-label">Program</label>
                 <select id="worker-program" value={programId} onChange={(event) => { setProgramId(event.target.value); setNotice(null); }} className="input">
                   {programs.map((program) => <option key={program.id} value={program.id}>{program.label}</option>)}
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 sm:inline-flex">
-                <button type="button" onClick={() => setTab("assignments")} className={`rounded-lg px-2.5 py-2 text-xs font-medium transition sm:px-3.5 sm:py-1.5 sm:text-sm ${tab === "assignments" ? "bg-white text-indigo-800 shadow-sm" : "text-slate-600"}`}>
-                  <UserCog className="mr-1 inline h-4 w-4" /> Assignments ({assignments.length})
+              <div className="grid grid-cols-2 gap-1 rounded-lg border border-line bg-surface-2 p-1 sm:inline-flex">
+                <button
+                  type="button"
+                  onClick={() => setTab("assignments")}
+                  className={`inline-flex items-center justify-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium transition duration-150 ease-out sm:text-sm ${tab === "assignments" ? "bg-surface text-ink shadow-ambient" : "text-muted hover:text-ink"}`}
+                >
+                  <UserCog className="h-4 w-4" /> Assignments ({assignments.length})
                 </button>
-                <button type="button" onClick={() => setTab("discipline")} className={`rounded-lg px-2.5 py-2 text-xs font-medium transition sm:px-3.5 sm:py-1.5 sm:text-sm ${tab === "discipline" ? "bg-white text-indigo-800 shadow-sm" : "text-slate-600"}`}>
-                  <ShieldAlert className="mr-1 inline h-4 w-4" /> Discipline ({disciplines.length})
+                <button
+                  type="button"
+                  onClick={() => setTab("discipline")}
+                  className={`inline-flex items-center justify-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium transition duration-150 ease-out sm:text-sm ${tab === "discipline" ? "bg-surface text-ink shadow-ambient" : "text-muted hover:text-ink"}`}
+                >
+                  <ShieldAlert className="h-4 w-4" /> Discipline ({disciplines.length})
                 </button>
               </div>
             </div>
@@ -278,13 +286,14 @@ export function WorkersClient({
 
           {tab === "assignments" ? (
             <Card>
-              <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-                <h2 className="text-sm font-semibold text-slate-900">Assigned workers</h2>
-                {loading ? <span className="text-xs text-slate-400">Loading…</span> : null}
+              <div className="flex items-center justify-between border-b border-line px-4 py-4">
+                <h2 className="text-sm font-semibold text-ink">Assigned workers</h2>
+                {loading ? <span className="text-xs text-faint">Loading…</span> : null}
               </div>
               {assignments.length === 0 && !loading ? (
-                <div className="p-3.5 sm:p-4">
+                <div className="p-4">
                   <EmptyState
+                    className="border-0 bg-transparent p-4 sm:p-6"
                     title="No workers assigned"
                     description="Assign workers so the system can apply punctuality rules and QR cutoff."
                     action={canWrite ? <Button onClick={openAssign}><Plus className="h-4 w-4" /> Assign worker</Button> : undefined}
@@ -293,7 +302,7 @@ export function WorkersClient({
               ) : (
                 <div className="overflow-x-auto">
                   <table className="table-mobile w-full text-left text-sm">
-                    <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                    <thead className="text-xs text-muted">
                       <tr>
                         <th className="px-4 py-3 font-medium">Worker</th>
                         <th className="px-4 py-3 font-medium">Role</th>
@@ -301,25 +310,25 @@ export function WorkersClient({
                         {canWrite || canDiscipline ? <th className="px-4 py-3 text-right font-medium">Actions</th> : null}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-line">
                       {assignments.map((assignment) => (
                         <tr key={assignment.id}>
                           <td className="px-4 py-3">
-                            <p className="font-medium text-slate-900">{assignment.member.firstName} {assignment.member.lastName}</p>
-                            <p className="text-xs text-slate-500">{assignment.member.phone ?? ""}</p>
+                            <p className="font-medium text-ink">{assignment.member.firstName} {assignment.member.lastName}</p>
+                            <p className="text-xs text-muted">{assignment.member.phone ?? ""}</p>
                           </td>
                           <td data-label="Role" className="px-4 py-3"><Badge tone="violet">{assignment.role}</Badge></td>
-                          <td data-label="Expected arrival" className="px-4 py-3 text-slate-600">{assignment.expectedArrival ? formatDateTime(assignment.expectedArrival) : "Program start"}</td>
+                          <td data-label="Expected arrival" className="px-4 py-3 text-muted">{assignment.expectedArrival ? formatDateTime(assignment.expectedArrival) : "Program start"}</td>
                           {canWrite || canDiscipline ? (
                             <td className="px-4 py-3">
-                              <div className="flex flex-wrap items-center justify-end gap-1.5 max-md:justify-start">
+                              <div className="flex flex-wrap items-center justify-end gap-2 max-md:justify-start">
                                 {canDiscipline ? (
                                   <Button size="sm" variant="secondary" onClick={() => openDiscipline(assignment.member.id)}>
-                                    <AlertTriangle className="h-3.5 w-3.5" /> Record issue
+                                    <AlertTriangle className="h-4 w-4" /> Record issue
                                   </Button>
                                 ) : null}
                                 {canWrite ? (
-                                  <button type="button" onClick={() => void removeAssignment(assignment)} className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-rose-600 sm:h-8 sm:w-8" title="Remove assignment" aria-label="Remove assignment">
+                                  <button type="button" onClick={() => void removeAssignment(assignment)} className="icon-btn hover:text-danger" title="Remove assignment" aria-label="Remove assignment">
                                     <Trash2 className="h-4 w-4" />
                                   </button>
                                 ) : null}
@@ -335,10 +344,10 @@ export function WorkersClient({
             </Card>
           ) : (
             <Card>
-              <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex flex-col gap-4 border-b border-line px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                  <h2 className="text-sm font-semibold text-slate-900">Discipline ledger</h2>
-                  <p className="text-xs text-slate-500">Outstanding fines for this program: {fines.currency} {totalFines.toLocaleString()}</p>
+                  <h2 className="text-sm font-semibold text-ink">Discipline ledger</h2>
+                  <p className="mt-1 text-xs text-muted">Outstanding fines for this program: {fines.currency} {totalFines.toLocaleString()}</p>
                 </div>
                 {canDiscipline ? (
                   <Button size="sm" onClick={() => openDiscipline()} disabled={assignments.length === 0}>
@@ -347,8 +356,9 @@ export function WorkersClient({
                 ) : null}
               </div>
               {disciplines.length === 0 && !loading ? (
-                <div className="p-3.5 sm:p-4">
+                <div className="p-4">
                   <EmptyState
+                    className="border-0 bg-transparent p-4 sm:p-6"
                     title="No discipline records"
                     description="Late arrivals and unexcused worker absences will appear here with their fine status."
                   />
@@ -356,7 +366,7 @@ export function WorkersClient({
               ) : (
                 <div className="overflow-x-auto">
                   <table className="table-mobile w-full text-left text-sm">
-                    <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                    <thead className="text-xs text-muted">
                       <tr>
                         <th className="px-4 py-3 font-medium">Worker</th>
                         <th className="px-4 py-3 font-medium">Violation</th>
@@ -366,33 +376,35 @@ export function WorkersClient({
                         <th className="px-4 py-3 font-medium">Status</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100">
+                    <tbody className="divide-y divide-line">
                       {disciplines.map((discipline) => (
                         <tr key={discipline.id}>
                           <td className="px-4 py-3">
-                            <p className="font-medium text-slate-900">{discipline.member.firstName} {discipline.member.lastName}</p>
-                            <p className="text-xs text-slate-500">{formatDateOnly(discipline.program.date)}</p>
+                            <p className="font-medium text-ink">{discipline.member.firstName} {discipline.member.lastName}</p>
+                            <p className="text-xs text-muted">{formatDateOnly(discipline.program.date)}</p>
                           </td>
                           <td data-label="Violation" className="px-4 py-3"><Badge tone={discipline.violation === "late" ? "amber" : "red"}>{discipline.violation}</Badge></td>
-                          <td data-label="Action" className="px-4 py-3 capitalize text-slate-600">{discipline.action}</td>
-                          <td data-label="Fine" className="whitespace-nowrap px-4 py-3 text-slate-700">
+                          <td data-label="Action" className="px-4 py-3 capitalize text-muted">{discipline.action}</td>
+                          <td data-label="Fine" className="whitespace-nowrap px-4 py-3 text-ink">
                             {discipline.action === "fine" ? `${fines.currency} ${Number(discipline.amount).toLocaleString()}` : "—"}
                           </td>
-                          <td data-label="Reason" className="max-w-xs px-4 py-3 text-xs text-slate-600">{discipline.reason}</td>
+                          <td data-label="Reason" className="max-w-xs px-4 py-3 text-xs text-muted">{discipline.reason}</td>
                           <td data-label="Status" className="px-4 py-3">
                             {canDiscipline ? (
-                              <select
-                                value={discipline.status}
-                                disabled={statusBusyId === discipline.id}
-                                onChange={(event) => void updateStatus(discipline, event.target.value as DisciplineRow["status"])}
-                                className="input !w-auto !py-1 !text-xs max-sm:!w-full"
-                                aria-label="Discipline status"
-                              >
-                                <option value="pending">Pending</option>
-                                <option value="paid">Paid</option>
-                                <option value="waived">Waived</option>
-                                <option value="appealed">Appealed</option>
-                              </select>
+                              <div className="w-32 max-sm:w-full">
+                                <select
+                                  value={discipline.status}
+                                  disabled={statusBusyId === discipline.id}
+                                  onChange={(event) => void updateStatus(discipline, event.target.value as DisciplineRow["status"])}
+                                  className="input py-1 text-xs"
+                                  aria-label="Discipline status"
+                                >
+                                  <option value="pending">Pending</option>
+                                  <option value="paid">Paid</option>
+                                  <option value="waived">Waived</option>
+                                  <option value="appealed">Appealed</option>
+                                </select>
+                              </div>
                             ) : (
                               <Badge tone={STATUS_TONES[discipline.status]}>{discipline.status}</Badge>
                             )}
@@ -409,7 +421,7 @@ export function WorkersClient({
       )}
 
       <Modal open={assignOpen} onClose={() => setAssignOpen(false)} title="Assign a worker">
-        <form onSubmit={createAssignment} className="space-y-4">
+        <form onSubmit={createAssignment} className="space-y-6">
           {assignError ? <Alert tone="error">{assignError}</Alert> : null}
           {workers.length === 0 ? (
             <Alert tone="warning">No active members are marked as workers. Edit a member and tick &quot;Worker / volunteer&quot; first.</Alert>
@@ -425,7 +437,7 @@ export function WorkersClient({
             <label htmlFor="assign-role" className="field-label">Role *</label>
             <input id="assign-role" required value={assignRole} onChange={(event) => setAssignRole(event.target.value)} className="input" placeholder="Usher, Media, Choir…" />
           </div>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-2 border-t border-line pt-6 sm:flex-row sm:justify-end">
             <Button type="button" variant="secondary" onClick={() => setAssignOpen(false)}>Cancel</Button>
             <Button type="submit" loading={assignSaving} disabled={!assignMemberId}>Assign worker</Button>
           </div>
@@ -433,7 +445,7 @@ export function WorkersClient({
       </Modal>
 
       <Modal open={discOpen} onClose={() => setDiscOpen(false)} title="Record worker discipline">
-        <form onSubmit={createDiscipline} className="space-y-4">
+        <form onSubmit={createDiscipline} className="space-y-6">
           {discError ? <Alert tone="error">{discError}</Alert> : null}
           <div>
             <label htmlFor="disc-member" className="field-label">Worker *</label>
@@ -465,14 +477,14 @@ export function WorkersClient({
             <div>
               <label htmlFor="disc-amount" className="field-label">Fine amount ({fines.currency}) *</label>
               <input id="disc-amount" type="number" min={0} required value={amount} onChange={(event) => setAmount(Number(event.target.value))} className="input" />
-              <p className="mt-1 text-xs text-slate-500">Defaults from the policy setting: late {fines.currency} {fines.late.toLocaleString()}, absent {fines.currency} {fines.absent.toLocaleString()}.</p>
+              <p className="mt-2 text-xs text-muted">Defaults from the policy setting: late {fines.currency} {fines.late.toLocaleString()}, absent {fines.currency} {fines.absent.toLocaleString()}.</p>
             </div>
           ) : null}
           <div>
             <label htmlFor="disc-reason" className="field-label">Reason *</label>
             <textarea id="disc-reason" required minLength={3} rows={3} value={reason} onChange={(event) => setReason(event.target.value)} className="input resize-y" placeholder="Explain the violation and any context…" />
           </div>
-          <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-2 border-t border-line pt-6 sm:flex-row sm:justify-end">
             <Button type="button" variant="secondary" onClick={() => setDiscOpen(false)}>Cancel</Button>
             <Button type="submit" loading={discSaving} disabled={!discMemberId || !reason.trim()}>Record discipline</Button>
           </div>

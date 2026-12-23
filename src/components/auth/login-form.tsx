@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Church, Loader2 } from "lucide-react";
+import { Alert } from "@/components/ui";
 
 export function LoginForm() {
   const router = useRouter();
@@ -34,21 +35,17 @@ export function LoginForm() {
   }
 
   return (
-    <div className="w-full max-w-md">
-      <div className="mb-8 text-center">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-indigo-700 text-white shadow-lg shadow-indigo-900/20">
-          <Church className="h-6 w-6" />
-        </div>
-        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Grace Attendance</h1>
-        <p className="mt-1 text-sm text-slate-500">Sign in to manage attendance and follow-up</p>
-      </div>
+    <div className="w-full">
+      <header className="mb-8">
+        <span className="mb-6 flex h-10 w-10 items-center justify-center rounded-lg bg-accent text-on-accent">
+          <Church className="h-5 w-5" />
+        </span>
+        <h1 className="text-[32px] font-semibold leading-tight tracking-[-0.02em] text-ink">Grace Attendance</h1>
+        <p className="mt-2 text-sm text-muted">Sign in to manage attendance and follow-up.</p>
+      </header>
 
-      <form onSubmit={onSubmit} className="card space-y-4 p-5 sm:p-6">
-        {error ? (
-          <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800" role="alert">
-            {error}
-          </div>
-        ) : null}
+      <form onSubmit={onSubmit} className="card space-y-6 p-6 sm:p-8">
+        {error ? <Alert tone="error">{error}</Alert> : null}
 
         <div>
           <label htmlFor="email" className="field-label">
@@ -86,14 +83,17 @@ export function LoginForm() {
           />
         </div>
 
-        <button type="submit" disabled={loading} className="btn-primary min-h-12 w-full text-base">
+        <button type="submit" disabled={loading} className="btn-primary min-h-11 w-full">
           {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
           Sign in
         </button>
       </form>
 
-      <p className="mt-6 text-center text-xs text-slate-400">
-        Members checking in? <a href="/checkin" className="font-medium text-indigo-700 hover:underline">Go to check-in</a>
+      <p className="mt-6 text-xs text-muted">
+        Members checking in?{" "}
+        <a href="/checkin" className="font-medium text-accent transition duration-150 ease-out hover:underline">
+          Go to check-in
+        </a>
       </p>
     </div>
   );

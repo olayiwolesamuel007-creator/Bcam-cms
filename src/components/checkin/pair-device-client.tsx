@@ -51,47 +51,45 @@ export function PairDeviceClient() {
   }, [token]);
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-gradient-to-b from-indigo-50 via-white to-amber-50/50 px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] sm:py-10">
-      <div className="w-full max-w-md">
-        <header className="mb-6 flex items-center justify-center gap-2.5">
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-700 text-white">
+    <main className="flex min-h-dvh items-center bg-canvas px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] sm:px-6 sm:py-16">
+      <div className="mx-auto w-full max-w-sm">
+        <header className="mb-8 flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent text-on-accent">
             <Church className="h-5 w-5" />
           </span>
-          <p className="text-sm font-semibold text-slate-900">Grace Attendance</p>
+          <p className="text-sm font-semibold text-ink">Grace Attendance</p>
         </header>
 
-        <div className="card p-5 text-center sm:p-7">
+        <div className="card p-6 sm:p-8">
           {state.phase === "loading" ? (
-            <>
-              <Loader2 className="mx-auto h-7 w-7 animate-spin text-indigo-600" />
-              <p className="mt-4 text-sm text-slate-600">Pairing this device…</p>
-            </>
+            <div className="flex items-start gap-3">
+              <Loader2 className="mt-1 h-4 w-4 shrink-0 animate-spin text-accent" />
+              <p className="text-sm text-muted">Pairing this device…</p>
+            </div>
           ) : null}
 
           {state.phase === "success" ? (
             <>
-              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-                <CheckCircle2 className="h-8 w-8" />
-              </span>
-              <h1 className="mt-4 text-xl font-semibold text-slate-900">Device paired</h1>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                This browser is now linked to <strong>{state.name}</strong>. Next time you scan the program QR, you&apos;ll be checked in automatically.
+              <CheckCircle2 className="h-6 w-6 text-success" />
+              <h1 className="mt-4 text-xl font-semibold tracking-[-0.02em] text-ink">Device paired</h1>
+              <p className="mt-2 text-sm leading-relaxed text-muted">
+                This browser is now linked to <strong className="font-medium text-ink">{state.name}</strong>. Next time you scan the program QR, you&apos;ll be checked in automatically.
               </p>
-              <Link href="/checkin" className="btn-primary mt-5 w-full">Go to check-in</Link>
+              <Link href="/checkin" className="btn-primary mt-6 w-full">Go to check-in</Link>
             </>
           ) : null}
 
           {state.phase === "error" ? (
             <>
-              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-amber-100 text-amber-700">
-                <ShieldAlert className="h-8 w-8" />
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-warning-soft text-warning">
+                <ShieldAlert className="h-4 w-4" />
               </span>
-              <h1 className="mt-4 text-xl font-semibold text-slate-900">Pairing link problem</h1>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{state.message}</p>
-              <p className="mt-3 text-xs leading-relaxed text-slate-400">
+              <h1 className="mt-4 text-xl font-semibold tracking-[-0.02em] text-ink">Pairing link problem</h1>
+              <p className="mt-2 text-sm leading-relaxed text-muted">{state.message}</p>
+              <p className="mt-4 text-xs leading-relaxed text-muted">
                 Pairing links expire after 15 minutes. If this member already has a device, an administrator must revoke it before pairing a new one.
               </p>
-              <Link href="/checkin" className="btn-secondary mt-5 w-full">Back to check-in</Link>
+              <Link href="/checkin" className="btn-secondary mt-6 w-full">Back to check-in</Link>
             </>
           ) : null}
         </div>

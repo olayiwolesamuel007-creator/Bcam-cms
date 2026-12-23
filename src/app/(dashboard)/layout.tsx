@@ -1,5 +1,6 @@
 import { can, requirePageUser, type Permission } from "@/lib/authz";
 import { Sidebar, type NavItem } from "@/components/dashboard/sidebar";
+import { Topbar } from "@/components/dashboard/topbar";
 
 export const dynamic = "force-dynamic";
 
@@ -22,14 +23,14 @@ export default async function DashboardLayout({ children }: { children: React.Re
   );
 
   return (
-    <div className="min-h-dvh bg-slate-50 lg:flex">
-      <Sidebar
-        user={{ name: user.name, email: user.email, role: user.role }}
-        items={items}
-      />
-      <main className="min-w-0 flex-1 pb-[calc(4.25rem+env(safe-area-inset-bottom))] lg:pb-0">
-        <div className="mx-auto max-w-7xl px-4 py-5 sm:px-6 lg:px-8 lg:py-8">{children}</div>
-      </main>
+    <div className="min-h-dvh bg-canvas lg:flex">
+      <Sidebar user={{ name: user.name, email: user.email, role: user.role }} items={items} />
+      <div className="min-w-0 flex-1">
+        <Topbar items={items} />
+        <main className="pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-10">
+          <div className="mx-auto max-w-6xl px-4 py-6 sm:px-8 lg:px-10 lg:py-8">{children}</div>
+        </main>
+      </div>
     </div>
   );
 }

@@ -1,16 +1,12 @@
-"use client";
+﻿"use client";
 /* eslint-disable react-hooks/set-state-in-effect -- initial data fetch on mount intentionally sets loading state */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-  CheckCircle2,
   Clock,
   Search,
-  ShieldCheck,
-  UserX,
-  Users,
 } from "lucide-react";
-import { Alert, Badge, Button, Card, EmptyState, PageHeader } from "@/components/ui";
+import { Alert, Badge, Button, Card, EmptyState, MetricCard, PageHeader } from "@/components/ui";
 import { formatDateTime } from "@/lib/time";
 
 interface ProgramOption {
@@ -55,16 +51,16 @@ interface RosterResponse {
 }
 
 const STATUS_STYLES: Record<string, { label: string; className: string }> = {
-  present: { label: "Present", className: "bg-emerald-100 text-emerald-800" },
-  early: { label: "Early", className: "bg-emerald-100 text-emerald-800" },
-  on_time: { label: "On time", className: "bg-emerald-100 text-emerald-800" },
-  late: { label: "Late", className: "bg-amber-100 text-amber-800" },
-  absent: { label: "Absent", className: "bg-rose-100 text-rose-800" },
+  present: { label: "Present", className: "bg-success-soft text-success" },
+  early: { label: "Early", className: "bg-success-soft text-success" },
+  on_time: { label: "On time", className: "bg-success-soft text-success" },
+  late: { label: "Late", className: "bg-warning-soft text-warning" },
+  absent: { label: "Absent", className: "bg-danger-soft text-danger" },
 };
 
 function statusDisplay(record: AttendanceRecord | null) {
-  if (!record) return { label: "Not recorded", className: "bg-slate-100 text-slate-600" };
-  if (record.isExcused) return { label: "Excused", className: "bg-amber-100 text-amber-800" };
+  if (!record) return { label: "Not recorded", className: "bg-surface-2 text-muted" };
+  if (record.isExcused) return { label: "Excused", className: "bg-warning-soft text-warning" };
   return STATUS_STYLES[record.status] ?? STATUS_STYLES.present;
 }
 
@@ -166,8 +162,8 @@ export function AttendanceClient({
         <EmptyState title="No programs available" description="Schedule a program first, then return here to take attendance." />
       ) : (
         <>
-          <Card className="mb-4 p-3.5 sm:mb-5 sm:p-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <Card className="mb-6 p-4 sm:p-5">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div className="w-full sm:max-w-xl">
                 <label htmlFor="attendance-program" className="field-label">Program</label>
                 <select id="attendance-program" value={programId} onChange={(event) => { setProgramId(event.target.value); setNotice(null); }} className="input">
@@ -194,74 +190,66 @@ export function AttendanceClient({
           {error ? <div className="mb-4"><Alert tone="error">{error}</Alert></div> : null}
 
           {counts ? (
-            <div className="mb-4 grid grid-cols-2 gap-2.5 sm:mb-5 sm:gap-3 lg:grid-cols-4">
-              <Card className="flex items-center gap-2.5 p-3.5 sm:gap-3 sm:p-4">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 sm:h-10 sm:w-10"><CheckCircle2 className="h-5 w-5" /></span>
-                <div className="min-w-0"><p className="text-xs text-slate-500">Checked in</p><p className="text-xl font-semibold text-slate-900 sm:text-2xl">{counts.checkedIn}</p></div>
-              </Card>
-              <Card className="flex items-center gap-2.5 p-3.5 sm:gap-3 sm:p-4">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-700 sm:h-10 sm:w-10"><ShieldCheck className="h-5 w-5" /></span>
-                <div className="min-w-0"><p className="text-xs text-slate-500">Excused</p><p className="text-xl font-semibold text-slate-900 sm:text-2xl">{counts.excused}</p></div>
-              </Card>
-              <Card className="flex items-center gap-2.5 p-3.5 sm:gap-3 sm:p-4">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-700 sm:h-10 sm:w-10"><UserX className="h-5 w-5" /></span>
-                <div className="min-w-0"><p className="text-xs text-slate-500">Absent</p><p className="text-xl font-semibold text-slate-900 sm:text-2xl">{counts.absent}</p></div>
-              </Card>
-              <Card className="flex items-center gap-2.5 p-3.5 sm:gap-3 sm:p-4">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 sm:h-10 sm:w-10"><Users className="h-5 w-5" /></span>
-                <div className="min-w-0"><p className="text-xs text-slate-500">Not recorded</p><p className="text-xl font-semibold text-slate-900 sm:text-2xl">{counts.notRecorded}</p></div>
-              </Card>
+            <div className="mb-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+              {[
+                ["Checked in", counts.checkedIn],
+                ["Excused", counts.excused],
+                ["Absent", counts.absent],
+                ["Not recorded", counts.notRecorded],
+              ].map(([label, value]) => (
+                <MetricCard key={label} label={String(label)} value={value} />
+              ))}
             </div>
           ) : null}
 
           <Card>
-            <div className="flex flex-col gap-3 border-b border-slate-100 p-3.5 sm:flex-row sm:items-center sm:justify-between sm:p-4">
+            <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5">
               <div className="relative w-full sm:max-w-sm">
-                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
                 <input value={memberQuery} onChange={(event) => setMemberQuery(event.target.value)} placeholder="Find a member…" className="input pl-9" aria-label="Find a member" />
               </div>
-              {counts ? <p className="text-xs text-slate-500">{counts.total} active member{counts.total === 1 ? "" : "s"} in scope</p> : null}
+              {counts ? <p className="text-xs text-muted">{counts.total} active member{counts.total === 1 ? "" : "s"} in scope</p> : null}
             </div>
 
             {loading && !data ? (
-              <div className="px-5 py-12 text-center text-sm text-slate-500">Loading roster…</div>
+              <p className="px-5 py-12 text-sm text-muted">Loading roster…</p>
             ) : !data ? (
-              <div className="px-5 py-12 text-center text-sm text-slate-500">Select a program to view its attendance.</div>
+              <p className="px-5 py-12 text-sm text-muted">Select a program to view its attendance.</p>
             ) : filteredRoster.length === 0 ? (
-              <div className="px-5 py-12 text-center text-sm text-slate-500">
+              <p className="px-5 py-12 text-sm text-muted">
                 {memberQuery ? "No members match your search." : "No active members in this program's scope."}
-              </div>
+              </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="table-mobile w-full text-left text-sm">
-                  <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+                  <thead className="text-xs text-muted">
                     <tr>
-                      <th className="px-4 py-3 font-medium">Member</th>
-                      <th className="px-4 py-3 font-medium">Status</th>
-                      <th className="px-4 py-3 font-medium">Time / method</th>
-                      {canManual ? <th className="px-4 py-3 text-right font-medium">Actions</th> : null}
+                      <th className="px-5 py-3 font-medium">Member</th>
+                      <th className="px-5 py-3 font-medium">Status</th>
+                      <th className="px-5 py-3 font-medium">Time / method</th>
+                      {canManual ? <th className="px-5 py-3 text-right font-medium">Actions</th> : null}
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-line">
                     {filteredRoster.map((member) => {
                       const record = member.attendance;
                       const display = statusDisplay(record);
                       const excusedLocked = Boolean(record?.isExcused) && !canExcuse;
                       return (
-                        <tr key={member.id} className="hover:bg-slate-50/50">
-                          <td className="px-4 py-3">
+                        <tr key={member.id}>
+                          <td className="px-5 py-3.5">
                             <div className="flex flex-wrap items-center gap-2">
-                              <span className="font-medium text-slate-900">{member.firstName} {member.lastName}</span>
+                              <span className="font-medium text-ink">{member.firstName} {member.lastName}</span>
                               {member.isWorker ? <Badge tone="violet">Worker{member.workerRoles[0] ? ` · ${member.workerRoles[0]}` : ""}</Badge> : null}
                             </div>
                             {record?.isExcused && record.excuseReason ? (
-                              <p className="mt-0.5 text-xs text-slate-500">Reason: {record.excuseReason}</p>
+                              <p className="mt-1 text-xs text-muted">Reason: {record.excuseReason}</p>
                             ) : null}
                           </td>
-                          <td data-label="Status" className="px-4 py-3">
+                          <td data-label="Status" className="px-5 py-3.5">
                             <span className={`badge ${display.className}`}>{display.label}</span>
                           </td>
-                          <td data-label="Time / method" className="px-4 py-3 text-xs text-slate-500">
+                          <td data-label="Time / method" className="px-5 py-3.5 text-xs text-muted">
                             {record?.checkInTime ? (
                               <>
                                 <p>{formatDateTime(record.checkInTime)}</p>
@@ -270,8 +258,8 @@ export function AttendanceClient({
                             ) : record?.isExcused ? "Excused absence" : "—"}
                           </td>
                           {canManual ? (
-                            <td className="px-4 py-3">
-                              <div className="flex flex-wrap justify-end gap-1.5 max-md:justify-start">
+                            <td className="px-5 py-3.5">
+                              <div className="flex flex-wrap justify-end gap-2 max-md:justify-start">
                                 <Button
                                   size="sm"
                                   variant="secondary"
@@ -313,7 +301,7 @@ export function AttendanceClient({
             )}
           </Card>
 
-          <p className="mt-4 text-xs leading-relaxed text-slate-400">
+          <p className="mt-6 text-xs leading-relaxed text-muted">
             Manual worker check-ins after the QR cutoff are automatically flagged late. Only administrators can mark or change excused absences; excused absences reset the absence streak without notifying the member.
           </p>
         </>

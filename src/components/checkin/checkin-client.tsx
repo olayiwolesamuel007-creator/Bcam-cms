@@ -14,7 +14,7 @@ import {
   Sparkles,
   UserPlus,
 } from "lucide-react";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, Card } from "@/components/ui";
 import { formatDateTime } from "@/lib/time";
 
 const TOKEN_KEY = "church_device_token";
@@ -101,103 +101,94 @@ export function CheckinClient() {
   }, [submitToken]);
 
   return (
-    <main className="relative min-h-dvh overflow-hidden bg-gradient-to-b from-indigo-50 via-white to-amber-50/50 px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:py-12">
-      <div className="pointer-events-none absolute -right-24 top-0 h-72 w-72 rounded-full bg-amber-200/40 blur-3xl" />
-      <div className="pointer-events-none absolute -left-24 bottom-0 h-80 w-80 rounded-full bg-indigo-200/40 blur-3xl" />
-
-      <div className="relative mx-auto w-full max-w-lg">
-        <header className="mb-5 flex items-center justify-center gap-2.5 sm:mb-6">
-          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-indigo-700 text-white shadow-md shadow-indigo-900/15">
+    <main className="min-h-dvh bg-canvas px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6 sm:py-16">
+      <div className="mx-auto w-full max-w-lg">
+        <header className="mb-8 flex items-center gap-3">
+          <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent text-on-accent">
             <Church className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-sm font-semibold leading-tight text-slate-900">Grace Attendance</p>
-            <p className="text-[11px] uppercase tracking-wider text-slate-400">Check-in</p>
+            <p className="text-sm font-semibold leading-tight text-ink">Grace Attendance</p>
+            <p className="text-xs leading-tight text-muted">Check-in</p>
           </div>
         </header>
 
         {phase === "checking" ? (
-          <div className="card flex flex-col items-center px-6 py-14 text-center">
-            <Loader2 className="h-7 w-7 animate-spin text-indigo-600" />
-            <p className="mt-4 text-sm font-medium text-slate-800">Checking you in…</p>
-            <p className="mt-1 text-xs text-slate-500">One moment while we find your record.</p>
-          </div>
+          <Card className="flex items-start gap-3 p-6">
+            <Loader2 className="mt-1 h-4 w-4 shrink-0 animate-spin text-accent" />
+            <div>
+              <p className="text-sm font-medium text-ink">Checking you in…</p>
+              <p className="mt-1 text-sm text-muted">One moment while we find your record.</p>
+            </div>
+          </Card>
         ) : null}
 
         {phase === "success" && result ? (
-          <div className="card overflow-hidden">
-            <div className="bg-gradient-to-br from-indigo-700 to-indigo-900 px-5 pb-7 pt-6 text-center text-white sm:px-6 sm:pb-8 sm:pt-7">
-              <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-white/15 ring-4 ring-white/10">
-                <CheckCircle2 className="h-8 w-8" />
-              </span>
-              <h1 className="mt-4 text-balance text-xl font-semibold tracking-tight sm:text-2xl">
-                {STATUS_LABELS[result.status] ?? (result.kind === "visitor" ? "Welcome!" : "You're checked in")}, {result.name.split(" ")[0]}
-              </h1>
-              <p className="mt-1 text-sm text-indigo-100">
-                {result.program.name}
-                {result.program.startTime ? ` · ${formatDateTime(result.program.startTime)}` : ""}
-              </p>
+          <Card className="p-6 sm:p-8">
+            <CheckCircle2 className="h-6 w-6 text-success" />
+            <h1 className="mt-4 text-2xl font-semibold leading-tight tracking-[-0.02em] text-ink">
+              {STATUS_LABELS[result.status] ?? (result.kind === "visitor" ? "Welcome!" : "You're checked in")}, {result.name.split(" ")[0]}
+            </h1>
+            <p className="mt-2 text-sm text-muted">
+              {result.program.name}
+              {result.program.startTime ? ` · ${formatDateTime(result.program.startTime)}` : ""}
+            </p>
+
+            <div className="mt-6 border-t border-line pt-6">
+              <p className="text-xs text-muted">Your name</p>
+              <p className="mt-1 text-xl font-semibold text-ink">{result.name}</p>
+              {result.alreadyCheckedIn ? (
+                <p className="mt-1 text-xs text-muted">You were already checked in for this program — no duplicate was created.</p>
+              ) : null}
             </div>
 
-            <div className="space-y-4 px-4 py-5 sm:px-6 sm:py-6">
-              <div className="rounded-2xl bg-slate-50 px-4 py-4 text-center">
-                <p className="text-xs font-medium uppercase tracking-wider text-slate-400">Your name</p>
-                <p className="mt-1 text-xl font-semibold text-slate-900">{result.name}</p>
-                {result.alreadyCheckedIn ? (
-                  <p className="mt-1 text-xs text-slate-500">You were already checked in for this program — no duplicate was created.</p>
-                ) : null}
+            {result.kind === "visitor" ? (
+              <div className="mt-6 flex items-start gap-3 rounded-xl border border-line bg-canvas px-4 py-3 text-sm text-muted">
+                <Sparkles className="mt-1 h-4 w-4 shrink-0 text-accent" />
+                <p>
+                  {result.visitCount && result.visitCount > 1
+                    ? `This is visit #${result.visitCount}. We're glad you came back!`
+                    : "We're so glad you joined us for the first time. Our follow-up team will reach out within 48 hours."}
+                </p>
               </div>
+            ) : null}
 
-              {result.kind === "visitor" ? (
-                <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-                  <Sparkles className="mt-0.5 h-4 w-4 shrink-0" />
-                  <p>
-                    {result.visitCount && result.visitCount > 1
-                      ? `This is visit #${result.visitCount}. We're glad you came back!`
-                      : "We're so glad you joined us for the first time. Our follow-up team will reach out within 48 hours."}
-                  </p>
-                </div>
-              ) : null}
+            {result.isWorker ? (
+              <div className="mt-4 flex items-start gap-3 rounded-xl border border-line bg-canvas px-4 py-3 text-sm text-muted">
+                <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-accent" />
+                <p>
+                  Worker check-in recorded as <strong className="font-medium capitalize text-ink">{result.status.replace("_", " ")}</strong>. Thank you for serving today.
+                </p>
+              </div>
+            ) : null}
 
-              {result.isWorker ? (
-                <div className="flex items-start gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm text-indigo-900">
-                  <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-                  <p>
-                    Worker check-in recorded as <strong className="capitalize">{result.status.replace("_", " ")}</strong>. Thank you for serving today.
-                  </p>
-                </div>
-              ) : null}
-
-              <p className="flex items-start gap-2 text-xs leading-relaxed text-slate-500">
-                <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                Keep this device with you. Next time, simply scan the program QR again and we will check you in automatically.
-              </p>
-            </div>
-          </div>
+            <p className="mt-6 flex items-start gap-2 text-xs leading-relaxed text-muted">
+              <Clock className="mt-1 h-4 w-4 shrink-0" />
+              Keep this device with you. Next time, simply scan the program QR again and we will check you in automatically.
+            </p>
+          </Card>
         ) : null}
 
         {phase === "error" && failure ? (
-          <div className="card space-y-4 p-5 text-center sm:p-6">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-amber-700">
-              <Clock className="h-6 w-6" />
+          <Card className="p-6 sm:p-8">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-warning-soft text-warning">
+              <Clock className="h-4 w-4" />
             </span>
-            <div>
-              <h1 className="text-lg font-semibold text-slate-900">We couldn&apos;t complete your check-in</h1>
-              <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{failure.message}</p>
-            </div>
-            <div className="flex flex-wrap justify-center gap-2">
-              {storedToken && failure.code !== "WORKER_QR_CUTOFF" ? (
+            <h1 className="mt-4 text-xl font-semibold text-ink">We couldn&apos;t complete your check-in</h1>
+            <p className="mt-2 text-sm leading-relaxed text-muted">{failure.message}</p>
+            {storedToken && failure.code !== "WORKER_QR_CUTOFF" ? (
+              <div className="mt-6">
                 <Button onClick={() => void submitToken(storedToken)}>
                   <RefreshCw className="h-4 w-4" /> Try again
                 </Button>
-              ) : null}
-              {failure.code === "WORKER_QR_CUTOFF" ? (
-                <p className="rounded-xl bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-600">
-                  An usher can mark you present manually. Your record will be flagged <strong>late</strong>, as required by the worker attendance policy.
-                </p>
-              ) : null}
-            </div>
-          </div>
+              </div>
+            ) : null}
+            {failure.code === "WORKER_QR_CUTOFF" ? (
+              <p className="mt-4 rounded-xl bg-canvas px-4 py-3 text-xs leading-relaxed text-muted">
+                An usher can mark you present manually. Your record will be flagged <strong className="font-medium text-ink">late</strong>, as required by the worker attendance policy.
+              </p>
+            ) : null}
+          </Card>
         ) : null}
 
         {phase === "newcomer" ? (
@@ -212,8 +203,8 @@ export function CheckinClient() {
           />
         ) : null}
 
-        <p className="mt-6 text-center text-xs text-slate-400">
-          <a href="/login" className="hover:text-indigo-700 hover:underline">Church staff sign in</a>
+        <p className="mt-6 text-xs text-muted">
+          <a href="/login" className="font-medium text-accent transition duration-150 ease-out hover:underline">Church staff sign in</a>
         </p>
       </div>
     </main>
@@ -266,18 +257,18 @@ function NewcomerForm({
   }
 
   return (
-    <div className="card overflow-hidden">
-      <div className="border-b border-slate-100 bg-gradient-to-br from-white to-indigo-50/60 px-5 py-5 sm:px-6 sm:py-6">
-        <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-indigo-700 text-white shadow-md shadow-indigo-900/15">
+    <Card className="overflow-hidden">
+      <div className="border-b border-line px-6 py-6 sm:px-8 sm:py-8">
+        <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent text-on-accent">
           <UserPlus className="h-5 w-5" />
         </span>
-        <h1 className="mt-4 text-balance text-lg font-semibold tracking-tight text-slate-900 sm:text-xl">Welcome! Let&apos;s get you checked in</h1>
-        <p className="mt-1 text-sm leading-relaxed text-slate-600">
+        <h1 className="mt-4 text-xl font-semibold tracking-[-0.02em] text-ink">Welcome! Let&apos;s get you checked in</h1>
+        <p className="mt-2 text-sm leading-relaxed text-muted">
           It looks like this is your first time checking in on this device. Share a few details and you&apos;re all set.
         </p>
       </div>
 
-      <form onSubmit={submit} className="space-y-4 px-4 py-5 sm:px-6 sm:py-6">
+      <form onSubmit={submit} className="space-y-6 px-6 py-6 sm:px-8 sm:py-8">
         {error ? (
           <Alert tone={error.code === "MEMBER_EXISTS" ? "info" : "error"}>
             {error.message}
@@ -306,24 +297,24 @@ function NewcomerForm({
         <div>
           <label htmlFor="ci-email" className="field-label">Email address</label>
           <input id="ci-email" type="email" inputMode="email" autoComplete="email" autoCapitalize="none" enterKeyHint="next" value={email} onChange={(event) => setEmail(event.target.value)} className="input" placeholder="you@example.org" />
-          <p className="mt-1 text-xs text-slate-400">Provide at least a phone number or email so we can stay in touch.</p>
+          <p className="mt-2 text-xs text-muted">Provide at least a phone number or email so we can stay in touch.</p>
         </div>
 
         <div>
-          <label htmlFor="ci-address" className="field-label">Home address <span className="font-normal text-slate-400">(optional)</span></label>
+          <label htmlFor="ci-address" className="field-label">Home address <span className="font-normal text-faint">(optional)</span></label>
           <input id="ci-address" autoComplete="street-address" enterKeyHint="done" value={address} onChange={(event) => setAddress(event.target.value)} className="input" placeholder="Area, city" />
         </div>
 
-        <div className="rounded-xl bg-slate-50 px-4 py-3 text-xs leading-relaxed text-slate-500">
-          <ShieldCheck className="mr-1.5 inline h-3.5 w-3.5 text-indigo-600" />
+        <p className="flex items-start gap-2 text-xs leading-relaxed text-muted">
+          <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-faint" />
           Your details are used for church attendance and follow-up only. This browser will be linked to your check-in record after you register.
-        </div>
+        </p>
 
-        <button type="submit" disabled={submitting} className="btn-primary min-h-12 w-full !py-3 text-base">
+        <button type="submit" disabled={submitting} className="btn-primary min-h-11 w-full">
           {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
           {submitting ? "Checking you in…" : "Complete check-in"}
         </button>
       </form>
-    </div>
+    </Card>
   );
 }

@@ -5,7 +5,7 @@ export const metadata = { title: "Pair device" };
 
 export default function PairDevicePage() {
   return (
-    <Suspense fallback={<div className="flex min-h-dvh items-center justify-center text-sm text-slate-500">Loading…</div>}>
+    <Suspense fallback={<div className="flex min-h-dvh items-center justify-center text-sm text-muted">Loading…</div>}>
       <PairDeviceClient />
     </Suspense>
   );

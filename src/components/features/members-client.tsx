@@ -11,7 +11,7 @@ import {
   UserMinus,
   Users,
 } from "lucide-react";
-import { Alert, Badge, Button, Card, EmptyState, Modal, PageHeader } from "@/components/ui";
+import { Alert, Badge, Button, Card, EmptyState, Modal, PageHeader, Pagination } from "@/components/ui";
 import { formatDateOnly } from "@/lib/time";
 import type { MemberRow } from "@/types/api";
 
@@ -338,9 +338,9 @@ export function MembersClient({
       ) : null}
 
       <Card>
-        <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
@@ -364,10 +364,11 @@ export function MembersClient({
         </div>
 
         {loading && items.length === 0 ? (
-          <div className="px-4 py-12 text-center text-sm text-slate-500 sm:px-5">Loading members…</div>
+          <div className="px-4 py-12 text-sm text-muted">Loading members…</div>
         ) : items.length === 0 ? (
           <div className="p-4">
             <EmptyState
+              className="border-0 bg-transparent p-4 sm:p-6"
               title="No members found"
               description={query || statusFilter ? "Try a different search or filter." : "Add your first member or import a CSV to get started."}
               action={
@@ -382,7 +383,7 @@ export function MembersClient({
         ) : (
           <div className="overflow-x-auto">
             <table className="table-mobile w-full text-left text-sm">
-              <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
+              <thead className="text-xs text-muted">
                 <tr>
                   <th className="px-4 py-3 font-medium">Member</th>
                   <th className="px-4 py-3 font-medium">Contact</th>
@@ -392,20 +393,20 @@ export function MembersClient({
                   {canWrite || canManageDevices ? <th className="px-4 py-3 text-right font-medium">Actions</th> : null}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line">
                 {items.map((member) => (
-                  <tr key={member.id} className="hover:bg-slate-50/60">
+                  <tr key={member.id}>
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-50 text-xs font-semibold uppercase text-indigo-700">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-surface-2 text-xs font-medium uppercase text-muted">
                           {member.firstName.slice(0, 1)}
                           {member.lastName.slice(0, 1)}
                         </span>
                         <div>
-                          <p className="font-medium text-slate-900">
+                          <p className="font-medium text-ink">
                             {member.firstName} {member.lastName}
                           </p>
-                          <p className="flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
+                          <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted">
                             {member.isWorker ? <Badge tone="violet">Worker</Badge> : null}
                             {member.engagement ? <span>Engagement {Number(member.engagement.score).toFixed(0)}</span> : null}
                           </p>
@@ -413,14 +414,14 @@ export function MembersClient({
                       </div>
                     </td>
                     <td data-label="Contact" className="px-4 py-3">
-                      <p className="break-words text-slate-700">{member.phone ?? "—"}</p>
-                      <p className="break-words text-xs text-slate-500">{member.email ?? ""}</p>
+                      <p className="break-words text-muted">{member.phone ?? "—"}</p>
+                      <p className="break-words text-xs text-muted">{member.email ?? ""}</p>
                     </td>
                     <td data-label="Campus / Dept" className="px-4 py-3">
-                      <p className="text-slate-700">{member.campus?.name ?? "—"}</p>
-                      <p className="text-xs text-slate-500">{member.department?.name ?? ""}</p>
+                      <p className="text-muted">{member.campus?.name ?? "—"}</p>
+                      <p className="text-xs text-muted">{member.department?.name ?? ""}</p>
                     </td>
-                    <td data-label="Joined" className="whitespace-nowrap px-4 py-3 text-slate-600">{formatDateOnly(member.joinDate)}</td>
+                    <td data-label="Joined" className="whitespace-nowrap px-4 py-3 text-muted">{formatDateOnly(member.joinDate)}</td>
                     <td data-label="Status" className="px-4 py-3">
                       <Badge tone={STATUS_TONES[member.status]}>{member.status}</Badge>
                     </td>
@@ -428,7 +429,7 @@ export function MembersClient({
                       <td className="px-4 py-3">
                         <div className="flex justify-end gap-1 max-md:justify-start">
                           {canWrite ? (
-                            <button type="button" onClick={() => openEdit(member)} className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-indigo-700 sm:h-8 sm:w-8" title="Edit member" aria-label={`Edit ${member.firstName}`}>
+                            <button type="button" onClick={() => openEdit(member)} className="icon-btn" title="Edit member" aria-label={`Edit ${member.firstName}`}>
                               <Pencil className="h-4 w-4" />
                             </button>
                           ) : null}
@@ -437,7 +438,7 @@ export function MembersClient({
                               type="button"
                               onClick={() => void createPairingLink(member)}
                               disabled={pairingBusyId === member.id}
-                              className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-indigo-700 disabled:opacity-40 sm:h-8 sm:w-8"
+                              className="icon-btn"
                               title="Create device pairing link"
                               aria-label={`Pair device for ${member.firstName}`}
                             >
@@ -448,7 +449,7 @@ export function MembersClient({
                             <button
                               type="button"
                               onClick={() => void deactivate(member)}
-                              className="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-rose-600 sm:h-8 sm:w-8"
+                              className="icon-btn hover:text-danger"
                               title="Deactivate member"
                               aria-label={`Deactivate ${member.firstName}`}
                             >
@@ -465,29 +466,25 @@ export function MembersClient({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 text-xs text-slate-500 sm:text-sm">
-          <span>
-            {total} member{total === 1 ? "" : "s"} · page {page} of {totalPages}
-          </span>
-          <div className="flex gap-2">
-            <Button variant="secondary" size="sm" disabled={page <= 1 || loading} onClick={() => void load(page - 1)}>
-              Previous
-            </Button>
-            <Button variant="secondary" size="sm" disabled={page >= totalPages || loading} onClick={() => void load(page + 1)}>
-              Next
-            </Button>
-          </div>
-        </div>
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          total={total}
+          itemLabel="member"
+          loading={loading}
+          onPage={(target) => void load(target)}
+          className="border-t border-line"
+        />
       </Card>
 
       {role === "member" ? null : (
-        <p className="mt-4 flex items-center gap-2 text-xs text-slate-400">
-          <Users className="h-3.5 w-3.5" /> Deactivating a member keeps attendance history and closes nothing automatically.
+        <p className="mt-6 flex items-center gap-2 text-xs text-muted">
+          <Users className="h-4 w-4" /> Deactivating a member keeps attendance history and closes nothing automatically.
         </p>
       )}
 
       <Modal open={formOpen} onClose={() => setFormOpen(false)} title={editingId ? "Edit member" : "Add member"} wide>
-        <form onSubmit={saveMember} className="space-y-4">
+        <form onSubmit={saveMember} className="space-y-6">
           {formError ? <Alert tone="error">{formError}</Alert> : null}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
@@ -517,7 +514,7 @@ export function MembersClient({
             <div>
               <label className="field-label" htmlFor="member-join-date">Join date</label>
               <input id="member-join-date" type="date" value={form.joinDate} onChange={(event) => updateField("joinDate", event.target.value)} className="input" />
-              {!editingId ? <p className="mt-1 text-xs text-slate-400">Defaults to today. Onboarding grace is applied from this date.</p> : null}
+              {!editingId ? <p className="mt-2 text-xs text-muted">Defaults to today. Onboarding grace is applied from this date.</p> : null}
             </div>
             <div>
               <label className="field-label" htmlFor="member-campus">Campus</label>
@@ -550,12 +547,12 @@ export function MembersClient({
               <label className="field-label" htmlFor="member-source">Source</label>
               <input id="member-source" value={form.source} onChange={(event) => updateField("source", event.target.value)} className="input" placeholder="e.g. transfer, outreach" />
             </div>
-            <label className="flex items-center gap-2 self-end rounded-lg border border-slate-200 px-3 py-2.5 text-sm text-slate-700">
-              <input type="checkbox" checked={form.isWorker} onChange={(event) => updateField("isWorker", event.target.checked)} className="h-4 w-4 rounded border-slate-300 text-indigo-700" />
+            <label className="flex items-center gap-2 self-end rounded-lg border border-line bg-canvas px-4 py-3 text-sm text-ink">
+              <input type="checkbox" checked={form.isWorker} onChange={(event) => updateField("isWorker", event.target.checked)} className="h-4 w-4 rounded accent-accent" />
               Worker / volunteer
             </label>
           </div>
-          <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
+          <div className="flex flex-col-reverse gap-2 border-t border-line pt-6 sm:flex-row sm:justify-end">
             <Button type="button" variant="secondary" onClick={() => setFormOpen(false)}>Cancel</Button>
             <Button type="submit" loading={saving}>{editingId ? "Save changes" : "Add member"}</Button>
           </div>
@@ -563,11 +560,11 @@ export function MembersClient({
       </Modal>
 
       <Modal open={importOpen} onClose={() => setImportOpen(false)} title="Import members from CSV">
-        <form onSubmit={submitImport} className="space-y-4">
-          <p className="text-sm leading-relaxed text-slate-600">
-            Upload a CSV with columns <code className="rounded bg-slate-100 px-1 py-0.5 text-xs">firstName, lastName, phone, email, dob, gender, joinDate, isWorker, source</code>. Existing phone/email matches are skipped. New members receive the standard onboarding grace period.
+        <form onSubmit={submitImport} className="space-y-6">
+          <p className="text-sm leading-relaxed text-muted">
+            Upload a CSV with columns <code className="rounded-md bg-surface-2 px-1.5 py-0.5 text-xs text-ink">firstName, lastName, phone, email, dob, gender, joinDate, isWorker, source</code>. Existing phone/email matches are skipped. New members receive the standard onboarding grace period.
           </p>
-          <button type="button" onClick={downloadTemplate} className="inline-flex items-center gap-1.5 text-sm font-medium text-indigo-700 hover:underline">
+          <button type="button" onClick={downloadTemplate} className="inline-flex items-center gap-2 text-sm font-medium text-accent transition duration-150 ease-out hover:underline">
             <Download className="h-4 w-4" /> Download CSV template
           </button>
           <div>
@@ -578,7 +575,7 @@ export function MembersClient({
               type="file"
               accept=".csv,text/csv"
               onChange={(event) => setImportFile(event.target.files?.[0] ?? null)}
-              className="input file:mr-3 file:rounded-md file:border-0 file:bg-indigo-50 file:px-3 file:py-1 file:text-sm file:font-medium file:text-indigo-700"
+              className="input file:mr-3 file:rounded-lg file:border-0 file:bg-canvas file:px-4 file:py-2 file:text-sm file:font-medium file:text-ink"
             />
           </div>
           {importError ? <Alert tone="error">{importError}</Alert> : null}
@@ -594,15 +591,15 @@ export function MembersClient({
 
       <Modal open={Boolean(pairing)} onClose={() => setPairing(null)} title="Device pairing link">
         {pairing ? (
-          <div className="space-y-4">
+          <div className="space-y-6">
             <Alert tone="info">
-              Open this link on <strong>{pairing.name}&apos;s</strong> phone within 15 minutes. The link expires after one device is paired.
+              Open this link on <strong className="font-medium">{pairing.name}&apos;s</strong> phone within 15 minutes. The link expires after one device is paired.
             </Alert>
             <div className="flex flex-col gap-2 sm:flex-row">
               <input readOnly value={pairing.url} className="input min-w-0 flex-1 font-mono text-xs" onFocus={(event) => event.currentTarget.select()} aria-label="Pairing URL" />
               <Button type="button" variant="secondary" onClick={() => void copyPairingUrl()} className="shrink-0">{copied ? "Copied" : "Copy"}</Button>
             </div>
-            <p className="text-xs leading-relaxed text-slate-500">
+            <p className="text-xs leading-relaxed text-muted">
               For security, the member should open the link themselves and keep the browser on their phone. The pairing code is never shown in reports.
             </p>
           </div>
